@@ -19,6 +19,8 @@ export class Game {
 
     this.handleResize = this.resize.bind(this);
     window.addEventListener("resize", this.handleResize);
+    this.resizeObserver = new ResizeObserver(this.handleResize);
+    this.resizeObserver.observe(this.canvas);
     this.resize();
   }
 
@@ -40,6 +42,7 @@ export class Game {
   destroy() {
     this.stop();
     window.removeEventListener("resize", this.handleResize);
+    this.resizeObserver.disconnect();
     this.input.destroy();
     this.scenes.clear();
   }

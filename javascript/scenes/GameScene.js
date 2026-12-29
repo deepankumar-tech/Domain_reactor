@@ -9,7 +9,9 @@ const COLORS = {
 
 const MAX_DOMINOES = 120;
 const DEFAULT_PLACEMENT_STATUS =
-  "Click a domino to topple it, or drag it to reposition. Space starts the floor row; R resets.";
+  "Level 1: Add dominoes toward the target, then press Space to test the starter row.";
+const LEVEL_ONE_STARTER_COUNT = 3;
+const LEVEL_ONE_TARGET_SPACES = 6;
 
 function fillPolygon(context, points, fill, stroke, lineWidth = 1) {
   context.beginPath();
@@ -282,6 +284,23 @@ function drawFloor(context, width, height, floorY) {
   context.globalAlpha = 1;
 }
 
+function drawLevelHeader(context, width, height) {
+  const fontSize = Math.max(10, Math.min(14, width * 0.011));
+  const x = width * 0.06;
+  const y = height * 0.145;
+
+  context.save();
+  context.textAlign = "left";
+  context.textBaseline = "top";
+  context.fillStyle = "rgba(102, 229, 213, 0.94)";
+  context.font = `700 ${fontSize}px "Segoe UI", sans-serif`;
+  context.fillText("LEVEL 1 / FIRST REACTION", x, y);
+  context.fillStyle = "rgba(213, 229, 235, 0.8)";
+  context.font = `500 ${fontSize}px "Segoe UI", sans-serif`;
+  context.fillText("Extend the starter row to the target.", x, y + fontSize * 1.45);
+  context.restore();
+}
+
 export class GameScene extends Scene {
   constructor() {
     super();
@@ -351,7 +370,7 @@ export class GameScene extends Scene {
   }
 
   resetWorld() {
-    this.cancelInteractions("Dominoes reset.");
+    this.cancelInteractions(DEFAULT_PLACEMENT_STATUS);
 
     const width = this.width;
     const height = this.height;
@@ -388,58 +407,36 @@ export class GameScene extends Scene {
       height * 0.67 + centerPlatformThickness * 0.62 * 0.36,
     );
 
-    this.addRow(width * 0.06, width * 0.94, floorY, this.dominoHeight);
-    this.addRow(
-      leftPlatformX,
-      leftPlatformX + leftPlatformWidth,
-      height * 0.652 + leftPlatformThickness * 0.62 * 0.36,
-      this.dominoHeight,
-    );
-    this.addRow(
-      rightPlatformX,
-      rightPlatformX + rightPlatformWidth,
-      height * 0.616 + rightPlatformThickness * 0.62 * 0.36,
-      this.dominoHeight,
-    );
-    this.addRow(
-      centerPlatformX,
-      centerPlatformX + centerPlatformWidth,
-      height * 0.67 + centerPlatformThickness * 0.62 * 0.36,
-      this.dominoHeight,
-    );
-
-    const floorRow = this.rows[0];
+    const floorRow = this.addStarterRow(floorY);
     const terminalDomino = floorRow[floorRow.length - 1];
     const targetRadius = Math.max(7, Math.min(12, this.dominoWidth * 0.9));
     const targetX = Math.min(
       width - targetRadius - 4,
-      terminalDomino.x + this.dominoWidth * 2,
+      terminalDomino.x + this.dominoWidth * 2 * LEVEL_ONE_TARGET_SPACES,
     );
     this.target.setPosition(targetX, floorY - targetRadius, targetRadius);
     this.target.reset();
+    this.setPlacementStatus(DEFAULT_PLACEMENT_STATUS);
   }
 
-  addRow(left, right, surfaceY, dominoHeight) {
+  addStarterRow(surfaceY) {
+    const firstX = Math.max(this.width * 0.12, this.dominoWidth * 2.5);
     const spacing = this.dominoWidth * 2;
-    const margin = this.dominoWidth * 1.25;
-    const availableWidth = Math.max(0, right - left - margin * 2);
-    const count = Math.max(2, Math.floor(availableWidth / spacing) + 1);
-    const occupiedWidth = (count - 1) * spacing;
-    const firstX = (left + right - occupiedWidth) / 2;
     const row = [];
 
-    for (let index = 0; index < count; index += 1) {
+    for (let index = 0; index < LEVEL_ONE_STARTER_COUNT; index += 1) {
       row.push(this.physics.addBody(new Domino({
         x: firstX + index * spacing,
-        y: surfaceY - dominoHeight / 2,
+        y: surfaceY - this.dominoHeight / 2,
         width: this.dominoWidth,
-        height: dominoHeight,
+        height: this.dominoHeight,
         chainIndex: index,
-        chainLength: count,
+        chainLength: LEVEL_ONE_STARTER_COUNT,
       })));
     }
 
     this.rows.push(row);
+    return row;
   }
 
   createPhysics(gravity) {
@@ -794,6 +791,7 @@ export class GameScene extends Scene {
     drawPlatform(context, width * 0.665, height * 0.616, width * 0.2, height * 0.02, "#75bce4");
     drawPlatform(context, width * 0.385, height * 0.67, width * 0.23, height * 0.016, "#64decf");
     drawFloor(context, width, height, floorY);
+    drawLevelHeader(context, width, height);
 
     const dominoes = [...this.physics.bodies].sort((first, second) => first.y - second.y);
     for (const domino of dominoes) {

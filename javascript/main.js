@@ -3,7 +3,7 @@ import { GameScene } from "./scenes/GameScene.js";
 
 const canvas = document.querySelector("#game-canvas");
 const defaultPlacementStatus =
-  "Click a domino to topple it, or drag it to reposition. Space starts the floor row; R resets.";
+  "Level 1: Add dominoes toward the target, then press Space to test the starter row.";
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error('Required canvas "#game-canvas" was not found.');

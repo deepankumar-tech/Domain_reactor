@@ -1,6 +1,7 @@
 :root {
   color-scheme: dark;
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-sans);
+  line-height: 1.5;
   background: #080d16;
   color: #eef4f7;
   font-synthesis: none;
@@ -9,7 +10,13 @@
   --color-muted: #93a2b3;
   --color-cyan: #62e2d2;
   --color-panel: #111a28;
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: Consolas, "Courier New", monospace;
+  --radius-control: 7px;
+  --duration-fast: 160ms;
+  --duration-standard: 200ms;
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --focus-ring: #8af3e3;
 }
 
 * {
@@ -20,6 +27,7 @@ body {
   min-height: 100vh;
   margin: 0;
   background: #080d16;
+  font-family: var(--font-sans);
 }
 
 button,
@@ -206,7 +214,7 @@ button {
   border: 1px solid rgb(98 226 210 / 58%);
   border-radius: 8px;
   color: var(--color-cyan);
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 15px;
   font-weight: 800;
   transform: rotate(-6deg);
@@ -301,23 +309,19 @@ button {
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   cursor: pointer;
   transition:
-    color 180ms ease,
-    background 180ms ease,
-    border-color 180ms ease,
-    box-shadow 220ms ease,
-    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    color var(--duration-standard) ease,
+    background var(--duration-standard) ease,
+    border-color var(--duration-standard) ease,
+    box-shadow var(--duration-standard) ease,
+    transform var(--duration-standard) var(--ease-ui);
 }
 
-.menu-button:focus-visible,
-.return-button:focus-visible,
-.placement-tool:focus-visible,
-.dialog-close:focus-visible,
-.toggle-input:focus-visible {
-  outline: 2px solid #8af3e3;
-  outline-offset: 4px;
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 
 .menu-button:active,
@@ -359,7 +363,7 @@ button {
 .button-arrow {
   margin-left: auto;
   font-size: 17px;
-  transition: transform 180ms ease;
+  transition: transform var(--duration-standard) var(--ease-ui);
 }
 
 .menu-button--play:hover .button-arrow {
@@ -375,10 +379,11 @@ button {
 
 .menu-button--secondary {
   min-height: 45px;
+  border-radius: var(--radius-control);
   border: 1px solid rgb(144 169 184 / 19%);
   color: #c1ccd5;
   background: rgb(15 24 36 / 70%);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -436,14 +441,18 @@ button {
   gap: 10px;
   padding: 0 16px;
   border: 1px solid rgb(144 169 184 / 25%);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: #d9e5e9;
   background: rgb(15 24 36 / 85%);
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.1em;
-  transition: 180ms ease;
+  transition:
+    color var(--duration-standard) ease,
+    background var(--duration-standard) ease,
+    border-color var(--duration-standard) ease,
+    transform var(--duration-standard) var(--ease-ui);
 }
 
 .return-button:hover {
@@ -483,20 +492,24 @@ button {
   right: 0;
   bottom: calc(100% + 8px);
   display: inline-flex;
-  min-height: 34px;
+  min-height: 38px;
   align-items: center;
   gap: 7px;
   padding: 0 11px;
   border: 1px solid rgb(98 226 210 / 32%);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: #cce9e8;
   background: rgb(10 22 32 / 92%);
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.1em;
   pointer-events: auto;
-  transition: 160ms ease;
+  transition:
+    color var(--duration-fast) ease,
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-standard) ease;
 }
 
 .game-hud__pause:hover,
@@ -523,7 +536,7 @@ button {
 .game-hud__label {
   color: #8fa3b1;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.13em;
 }
 
@@ -596,20 +609,20 @@ button {
   gap: 9px;
   padding: 0 15px 0 11px;
   border: 1px solid rgb(144 169 184 / 25%);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: #d9e5e9;
   background: rgb(15 24 36 / 92%);
   box-shadow: 0 8px 26px rgb(0 0 0 / 18%);
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   transition:
-    color 160ms ease,
-    background 160ms ease,
-    border-color 160ms ease,
-    box-shadow 180ms ease,
-    transform 160ms ease;
+    color var(--duration-fast) ease,
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-standard) ease,
+    transform var(--duration-fast) var(--ease-ui);
 }
 
 .placement-tool:hover {
@@ -663,7 +676,7 @@ button {
   color: #aebdc6;
   background: rgb(8 14 23 / 76%);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.55;
   text-align: right;
   text-shadow: 0 1px 5px #07111d;
@@ -721,12 +734,17 @@ button {
   gap: 10px;
   padding: 18px;
   border: 1px solid rgb(122 166 179 / 25%);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: #eef4f7;
   background: linear-gradient(145deg, rgb(24 47 60 / 90%), rgb(13 23 35 / 96%));
   cursor: pointer;
   text-align: left;
-  transition: 180ms ease;
+  transition:
+    color var(--duration-standard) ease,
+    background var(--duration-standard) ease,
+    border-color var(--duration-standard) ease,
+    box-shadow var(--duration-standard) ease,
+    transform var(--duration-standard) var(--ease-ui);
 }
 
 .level-option:hover,
@@ -741,7 +759,7 @@ button {
 .level-option__meta {
   color: var(--color-cyan);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -753,13 +771,13 @@ button {
 .level-option small {
   flex: 1;
   color: #a9bac5;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
 .level-option__meta {
   color: #96a9b5;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .level-selection-back {
@@ -849,14 +867,14 @@ button {
   padding: 8px 0;
   border-bottom: 1px solid rgb(144 169 184 / 12%);
   color: #d3e0e5;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .score-breakdown__row small {
   display: block;
   margin-top: 3px;
   color: #8fa3b1;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .score-breakdown__row strong,
@@ -964,13 +982,17 @@ button {
   height: 34px;
   place-items: center;
   border: 1px solid rgb(144 169 184 / 22%);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: #aebdc7;
   background: rgb(255 255 255 / 3%);
   cursor: pointer;
   font-size: 23px;
   line-height: 1;
-  transition: 160ms ease;
+  transition:
+    color var(--duration-fast) ease,
+    background var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    transform var(--duration-standard) var(--ease-ui);
 }
 
 .dialog-close:hover {
@@ -1039,7 +1061,7 @@ button {
 .tutorial-step p {
   margin: 0;
   color: #a9bac5;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.65;
 }
 
@@ -1066,7 +1088,7 @@ button {
   align-items: center;
   gap: 10px;
   color: #a9bac5;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -1079,7 +1101,7 @@ button {
   color: #d7fff5;
   background: rgb(98 226 210 / 6%);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   text-align: center;
 }
 
@@ -1089,7 +1111,7 @@ button {
   border-left: 2px solid var(--color-cyan);
   color: #a9bac5;
   background: rgb(98 226 210 / 5%);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -1153,7 +1175,7 @@ button {
 
 .setting-row small {
   color: #93a2b3;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .volume-setting {
@@ -1183,7 +1205,7 @@ button {
 
 .volume-setting__heading small {
   color: #93a2b3;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .volume-setting__heading output {
@@ -1216,7 +1238,9 @@ button {
   border-radius: 20px;
   background: #293744;
   cursor: pointer;
-  transition: 180ms ease;
+  transition:
+    border-color var(--duration-standard) ease,
+    background var(--duration-standard) ease;
 }
 
 .toggle-input::before {
@@ -1228,7 +1252,7 @@ button {
   border-radius: 50%;
   background: #b7c4cc;
   content: "";
-  transition: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--duration-standard) var(--ease-ui), background var(--duration-standard) ease;
 }
 
 .toggle-input:checked {
@@ -1272,7 +1296,7 @@ button {
 
 .about-caption span {
   color: #93a2b3;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -1377,7 +1401,7 @@ button {
   }
 
   .build-label {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .menu-content {
@@ -1414,11 +1438,11 @@ button {
   }
 
   .menu-button--secondary {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .menu-note {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .placement-toolbar {
@@ -1430,12 +1454,12 @@ button {
   .placement-tool {
     min-height: 38px;
     padding-inline: 8px 11px;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .placement-status {
     padding: 6px 8px;
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .game-hud {
@@ -1469,7 +1493,7 @@ button {
   .footer-bar {
     align-items: flex-end;
     gap: 12px;
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .footer-version {
@@ -1496,12 +1520,12 @@ button {
 
   .menu-button--secondary {
     padding-inline: 2px;
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .footer-bar {
     flex-wrap: wrap;
-    font-size: 7px;
+    font-size: 9px;
   }
 
   .game-hud {
@@ -1518,7 +1542,7 @@ button {
   }
 
   .game-hud__label {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .game-hud__value {

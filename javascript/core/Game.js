@@ -41,6 +41,7 @@ export class Game {
 
   destroy() {
     this.stop();
+    this.audio.stopAll();
     window.removeEventListener("resize", this.handleResize);
     this.resizeObserver.disconnect();
     this.input.destroy();

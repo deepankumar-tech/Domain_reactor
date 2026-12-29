@@ -402,6 +402,7 @@ export class GameScene extends Scene {
       this.levelComplete = true;
       this.score += 100;
       this.setGameStatus("COMPLETE");
+      this.game?.audio?.playTargetActivation();
       this.setPlacementStatus(`Level ${this.currentLevel} complete! Target activated.`);
       this.onLevelComplete?.();
     }
@@ -929,6 +930,7 @@ export class GameScene extends Scene {
   }
 
   handleDominoImpact(first, second, normal, impactSpeed) {
+    if (impactSpeed >= 4) this.game?.audio?.playCollision(impactSpeed);
     if (first.hasToppled === second.hasToppled || impactSpeed < 4) return;
     const source = first.hasToppled ? first : second;
     const target = source === first ? second : first;
@@ -945,6 +947,7 @@ export class GameScene extends Scene {
     this.score += 10;
     this.gameStatus = "CHAIN ACTIVE";
     this.notifyHud();
+    this.game?.audio?.playDominoFall();
     this.physics.applyImpulse(
       domino,
       direction * impulse,

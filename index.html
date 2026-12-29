@@ -81,10 +81,15 @@
       </section>
 
       <div class="placement-toolbar" id="placement-toolbar" hidden>
-        <button class="placement-tool" id="placement-tool" type="button" aria-pressed="false">
-          <span class="placement-tool__icon" aria-hidden="true">+</span>
-          ADD DOMINO
-        </button>
+        <div class="placement-toolbar__actions">
+          <button class="placement-tool placement-tool--audio" id="audio-toggle" type="button" aria-label="Mute audio" aria-pressed="false">
+            <span class="placement-tool__icon" aria-hidden="true">♪</span>
+          </button>
+          <button class="placement-tool" id="placement-tool" type="button" aria-pressed="false">
+            <span class="placement-tool__icon" aria-hidden="true">+</span>
+            ADD DOMINO
+          </button>
+        </div>
         <p class="placement-status" id="placement-status" role="status" aria-live="polite">
           Level 1: Add dominoes toward the target, then press Space to test the starter row.
         </p>
@@ -144,10 +149,17 @@
         <p class="panel-eyebrow">MAKE IT YOURS</p>
         <h2 class="panel-title" id="panel-title">Settings</h2>
         <p class="panel-copy">Adjust your experience. Your choices apply immediately.</p>
-        <label class="setting-row" for="sound-toggle">
-          <span><strong>Sound</strong><small>Allow game audio</small></span>
-          <input class="toggle-input" id="sound-toggle" type="checkbox" checked>
+        <label class="setting-row" for="mute-toggle">
+          <span><strong>Mute audio</strong><small>Silence music and sound effects</small></span>
+          <input class="toggle-input" id="mute-toggle" type="checkbox">
         </label>
+        <div class="volume-setting">
+          <div class="volume-setting__heading">
+            <span><strong>Master volume</strong><small>Adjust music and effects together</small></span>
+            <output id="volume-value" for="volume-slider">35%</output>
+          </div>
+          <input class="volume-slider" id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Master volume">
+        </div>
         <label class="setting-row" for="motion-toggle">
           <span><strong>Animated background</strong><small>Enable ambient motion effects</small></span>
           <input class="toggle-input" id="motion-toggle" type="checkbox" checked>

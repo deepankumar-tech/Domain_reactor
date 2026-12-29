@@ -22,6 +22,7 @@ const hudScore = document.querySelector("#hud-score");
 const hudDominoCount = document.querySelector("#hud-domino-count");
 const hudGameStatus = document.querySelector("#hud-game-status");
 const placementToolbar = document.querySelector("#placement-toolbar");
+const audioToggle = document.querySelector("#audio-toggle");
 const placementTool = document.querySelector("#placement-tool");
 const placementStatus = document.querySelector("#placement-status");
 const countdownTimer = document.querySelector("#countdown-timer");
@@ -51,6 +52,7 @@ if (
   !(hudDominoCount instanceof HTMLElement) ||
   !(hudGameStatus instanceof HTMLElement) ||
   !(placementToolbar instanceof HTMLElement) ||
+  !(audioToggle instanceof HTMLButtonElement) ||
   !(placementTool instanceof HTMLButtonElement) ||
   !(placementStatus instanceof HTMLElement) ||
   !(countdownTimer instanceof HTMLElement) ||
@@ -97,9 +99,17 @@ gameScene.onCountdownChange = (seconds) => {
     `Time remaining: ${spokenTime.join(" and ")}`,
   );
 };
+function updateAudioToggle() {
+  const muted = game.audio.muted;
+  const label = muted ? "Unmute audio" : "Mute audio";
+  audioToggle.setAttribute("aria-label", label);
+  audioToggle.setAttribute("title", label);
+  audioToggle.setAttribute("aria-pressed", String(muted));
+}
 gameScene.setPlacementStatus(defaultPlacementStatus);
 gameScene.notifyHud();
 gameScene.onCountdownChange(Math.ceil(gameScene.timeRemaining));
+updateAudioToggle();
 
 function resetVictoryState() {
   const isLevelTwo = gameScene.currentLevel === 2;
@@ -156,6 +166,7 @@ function startGame() {
   gameHud.hidden = false;
   placementToolbar.hidden = false;
   document.body.classList.add("is-playing");
+  game.audio.startMusic();
   game.start();
   menuReturnButton.focus();
 }
@@ -169,11 +180,27 @@ function openPanel(name) {
   panelContent.replaceChildren(template.content.cloneNode(true));
   dialog.showModal();
 
-  const soundToggle = panelContent.querySelector("#sound-toggle");
-  if (soundToggle instanceof HTMLInputElement) {
-    soundToggle.checked = !game.audio.muted;
-    soundToggle.addEventListener("change", () => {
-      game.audio.muted = !soundToggle.checked;
+  const muteToggle = panelContent.querySelector("#mute-toggle");
+  if (muteToggle instanceof HTMLInputElement) {
+    muteToggle.checked = game.audio.muted;
+    muteToggle.addEventListener("change", () => {
+      game.audio.muted = muteToggle.checked;
+      updateAudioToggle();
+    });
+  }
+
+  const volumeSlider = panelContent.querySelector("#volume-slider");
+  const volumeValue = panelContent.querySelector("#volume-value");
+  if (volumeSlider instanceof HTMLInputElement && volumeValue instanceof HTMLOutputElement) {
+    volumeSlider.value = String(game.audio.volume);
+    const initialVolume = `${Math.round(game.audio.volume * 100)}%`;
+    volumeValue.value = initialVolume;
+    volumeValue.textContent = initialVolume;
+    volumeSlider.addEventListener("input", () => {
+      game.audio.volume = Number(volumeSlider.value);
+      const currentVolume = `${Math.round(game.audio.volume * 100)}%`;
+      volumeValue.value = currentVolume;
+      volumeValue.textContent = currentVolume;
     });
   }
 
@@ -190,6 +217,10 @@ function openPanel(name) {
 
 playButton.addEventListener("click", startGame);
 menuReturnButton.addEventListener("click", showMenu);
+audioToggle.addEventListener("click", () => {
+  game.audio.muted = !game.audio.muted;
+  updateAudioToggle();
+});
 placementTool.addEventListener("click", () => gameScene.togglePlacementMode());
 dialogCloseButton.addEventListener("click", () => dialog.close());
 nextLevelButton.addEventListener("click", () => {

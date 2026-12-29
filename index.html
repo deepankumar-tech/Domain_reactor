@@ -58,6 +58,10 @@
       </button>
 
       <div class="placement-toolbar" id="placement-toolbar" hidden>
+        <div class="countdown-timer" id="countdown-timer" role="timer" aria-live="off" aria-label="Time remaining: 1 minute 30 seconds">
+          <span class="countdown-timer__label">TIME LEFT</span>
+          <strong class="countdown-timer__value" id="countdown-value">01:30</strong>
+        </div>
         <button class="placement-tool" id="placement-tool" type="button" aria-pressed="false">
           <span class="placement-tool__icon" aria-hidden="true">+</span>
           ADD DOMINO
@@ -90,10 +94,23 @@
         </div>
       </dialog>
 
+      <dialog class="panel-dialog failure-dialog" id="failure-dialog" aria-labelledby="failure-title" aria-describedby="failure-copy">
+        <div class="panel-dialog__inner victory-dialog__inner">
+          <div class="failure-emblem" aria-hidden="true">!</div>
+          <p class="panel-eyebrow">TIME EXPIRED</p>
+          <h2 class="panel-title" id="failure-title">TIME'S UP</h2>
+          <p class="panel-copy" id="failure-copy">The reactor wasn't activated in time. Retry the level to try a new chain.</p>
+          <div class="victory-actions">
+            <button class="menu-button menu-button--play" id="retry-level-button" type="button">RETRY LEVEL</button>
+            <button class="menu-button menu-button--secondary" id="failure-menu-button" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </dialog>
+
       <template id="instructions-template">
         <p class="panel-eyebrow">GETTING STARTED</p>
         <h2 class="panel-title" id="panel-title">Instructions</h2>
-        <p class="panel-copy">Level 1 teaches placement in an open room. Level 2 adds a shifting relay platform and a timing challenge.</p>
+        <p class="panel-copy">Each level has a countdown. Reach the target before time runs out, or retry the level. Level 1 teaches placement in an open room; Level 2 adds a shifting relay platform and a timing challenge.</p>
         <div class="info-card">
           <span class="info-card__index">01</span>
           <div><h3>Place and experiment</h3><p>Select Add Domino and place tiles on a clear floor or platform. Leave roughly one tile-width between neighbors. Green previews are valid; red previews are blocked.</p></div>

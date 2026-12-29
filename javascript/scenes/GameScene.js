@@ -15,6 +15,7 @@ const LEVEL_TWO_PLACEMENT_STATUS =
 const LEVEL_ONE_STARTER_COUNT = 3;
 const LEVEL_ONE_TARGET_SPACES = 6;
 const LEVEL_TWO_STARTER_COUNT = 3;
+const LEVEL_TIME_LIMITS = Object.freeze({ 1: 90, 2: 120 });
 
 function fillPolygon(context, points, fill, stroke, lineWidth = 1) {
   context.beginPath();
@@ -313,6 +314,10 @@ export class GameScene extends Scene {
     super();
     this.elapsedTime = 0;
     this.levelTime = 0;
+    this.timeRemaining = LEVEL_TIME_LIMITS[1];
+    this.lastCountdownSecond = null;
+    this.levelFailed = false;
+    this.levelComplete = false;
     this.width = 0;
     this.height = 0;
     this.physics = this.createPhysics(0);
@@ -330,6 +335,8 @@ export class GameScene extends Scene {
     this.dragging = null;
     this.placementFeedback = "";
     this.onPlacementStatusChange = null;
+    this.onCountdownChange = null;
+    this.onLevelFailed = null;
     this.onLevelComplete = null;
     this.handlePointerDown = this.onPointerDown.bind(this);
     this.handlePointerMove = this.onPointerMove.bind(this);
@@ -360,7 +367,19 @@ export class GameScene extends Scene {
 
   update(deltaTime) {
     this.elapsedTime += deltaTime;
-    if (!this.target.activated) {
+
+    if (!this.levelFailed && !this.levelComplete) {
+      this.timeRemaining = Math.max(0, this.timeRemaining - deltaTime);
+      this.notifyCountdown();
+      if (this.timeRemaining === 0) {
+        this.levelFailed = true;
+        this.cancelInteractions("Time ran out. Retry the level to try again.");
+        this.onLevelFailed?.();
+        return;
+      }
+    }
+
+    if (!this.levelFailed && !this.target.activated) {
       const chainStarted = this.physics.bodies.some((domino) => domino.hasToppled);
       if (!chainStarted) this.updateMovingPlatforms(deltaTime);
       this.physics.step(deltaTime);
@@ -368,15 +387,25 @@ export class GameScene extends Scene {
     this.target.update(deltaTime);
 
     if (
-      !this.target.activated
+      !this.levelFailed
+      && !this.levelComplete
+      && !this.target.activated
       && this.physics.bodies.some(
         (domino) => domino.hasToppled && this.target.intersectsDomino(domino),
       )
       && this.target.activate()
     ) {
+      this.levelComplete = true;
       this.setPlacementStatus(`Level ${this.currentLevel} complete! Target activated.`);
       this.onLevelComplete?.();
     }
+  }
+
+  notifyCountdown() {
+    const seconds = Math.ceil(this.timeRemaining);
+    if (seconds === this.lastCountdownSecond) return;
+    this.lastCountdownSecond = seconds;
+    this.onCountdownChange?.(seconds);
   }
 
   resize(width, height) {
@@ -391,6 +420,7 @@ export class GameScene extends Scene {
       ? DEFAULT_PLACEMENT_STATUS
       : LEVEL_TWO_PLACEMENT_STATUS);
 
+    const wasComplete = this.levelComplete;
     const width = this.width;
     const height = this.height;
     const floorY = height * 0.775;
@@ -411,6 +441,7 @@ export class GameScene extends Scene {
     }
 
     this.target.reset();
+    if (wasComplete) this.target.activate();
     this.setPlacementStatus(this.currentLevel === 1
       ? DEFAULT_PLACEMENT_STATUS
       : LEVEL_TWO_PLACEMENT_STATUS);
@@ -546,6 +577,11 @@ export class GameScene extends Scene {
       throw new RangeError(`Unknown level: ${level}`);
     }
     this.currentLevel = level;
+    this.timeRemaining = LEVEL_TIME_LIMITS[level];
+    this.lastCountdownSecond = null;
+    this.levelFailed = false;
+    this.levelComplete = false;
+    this.notifyCountdown();
     this.resetWorld();
   }
 
@@ -564,7 +600,13 @@ export class GameScene extends Scene {
   }
 
   onPointerDown(event) {
-    if (!this.game.running || this.target.activated || !event.isPrimary) return;
+    if (
+      !this.game.running
+      || this.levelFailed
+      || this.levelComplete
+      || this.target.activated
+      || !event.isPrimary
+    ) return;
     if (event.button === 2) {
       event.preventDefault();
       this.cancelInteractions("Placement cancelled.");
@@ -601,7 +643,7 @@ export class GameScene extends Scene {
   }
 
   onPointerMove(event) {
-    if (!this.game.running || this.target.activated) return;
+    if (!this.game.running || this.levelFailed || this.levelComplete || this.target.activated) return;
     const point = this.getCanvasPoint(event);
     if (!point) return;
 
@@ -762,6 +804,7 @@ export class GameScene extends Scene {
   }
 
   placeDomino(pose) {
+    if (this.levelFailed || this.levelComplete || this.target.activated) return;
     if (this.physics.bodies.length >= MAX_DOMINOES) {
       this.setPlacementStatus("Placement limit reached. Press R to reset the chamber.");
       return;
@@ -781,7 +824,7 @@ export class GameScene extends Scene {
   }
 
   togglePlacementMode() {
-    if (!this.game.running || this.target.activated) return;
+    if (!this.game.running || this.levelFailed || this.levelComplete || this.target.activated) return;
     if (this.placementMode) {
       this.cancelInteractions("Placement cancelled.");
       return;
@@ -826,7 +869,13 @@ export class GameScene extends Scene {
   }
 
   onKeyDown(event) {
-    if (!this.game.running || this.target.activated || event.repeat) return;
+    if (
+      !this.game.running
+      || this.levelFailed
+      || this.levelComplete
+      || this.target.activated
+      || event.repeat
+    ) return;
 
     if (event.key === "Escape" && (this.placementMode || this.dragging || this.pendingDrag)) {
       event.preventDefault();
@@ -836,12 +885,12 @@ export class GameScene extends Scene {
       event.preventDefault();
       this.topple(this.rows[0]?.[0]);
     } else if (event.code === "KeyR") {
-      this.resetWorld();
+      this.startLevel(this.currentLevel);
     }
   }
 
   topple(domino) {
-    if (!domino) return;
+    if (!domino || this.levelFailed || this.levelComplete || this.target.activated) return;
     const direction = domino.chainIndex < domino.chainLength - 1 ? 1 : -1;
     this.startTopple(domino, direction, 55);
   }

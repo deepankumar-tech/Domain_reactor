@@ -19,12 +19,17 @@ const menuReturnButton = document.querySelector("#menu-return");
 const placementToolbar = document.querySelector("#placement-toolbar");
 const placementTool = document.querySelector("#placement-tool");
 const placementStatus = document.querySelector("#placement-status");
+const countdownTimer = document.querySelector("#countdown-timer");
+const countdownValue = document.querySelector("#countdown-value");
 const dialog = document.querySelector("#menu-dialog");
 const victoryDialog = document.querySelector("#victory-dialog");
+const failureDialog = document.querySelector("#failure-dialog");
 const dialogCloseButton = document.querySelector("#dialog-close");
 const panelContent = document.querySelector("#panel-content");
 const nextLevelButton = document.querySelector("#next-level-button");
 const replayLevelButton = document.querySelector("#replay-level-button");
+const retryLevelButton = document.querySelector("#retry-level-button");
+const failureMenuButton = document.querySelector("#failure-menu-button");
 const nextLevelMessage = document.querySelector("#next-level-message");
 const victoryLevel = document.querySelector("#victory-level");
 const victoryTitle = document.querySelector("#victory-title");
@@ -38,11 +43,16 @@ if (
   !(placementToolbar instanceof HTMLElement) ||
   !(placementTool instanceof HTMLButtonElement) ||
   !(placementStatus instanceof HTMLElement) ||
+  !(countdownTimer instanceof HTMLElement) ||
+  !(countdownValue instanceof HTMLElement) ||
   !(dialog instanceof HTMLDialogElement) ||
   !(victoryDialog instanceof HTMLDialogElement) ||
+  !(failureDialog instanceof HTMLDialogElement) ||
   !(dialogCloseButton instanceof HTMLButtonElement) ||
   !(nextLevelButton instanceof HTMLButtonElement) ||
   !(replayLevelButton instanceof HTMLButtonElement) ||
+  !(retryLevelButton instanceof HTMLButtonElement) ||
+  !(failureMenuButton instanceof HTMLButtonElement) ||
   !(nextLevelMessage instanceof HTMLElement) ||
   !(victoryLevel instanceof HTMLElement) ||
   !(victoryTitle instanceof HTMLElement) ||
@@ -56,7 +66,23 @@ gameScene.onPlacementStatusChange = ({ active, message }) => {
   placementTool.setAttribute("aria-pressed", String(active));
   placementStatus.textContent = message;
 };
+gameScene.onCountdownChange = (seconds) => {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  const formattedMinutes = String(minutes).padStart(2, "0");
+  const formattedSeconds = String(remainingSeconds).padStart(2, "0");
+  countdownValue.textContent = `${formattedMinutes}:${formattedSeconds}`;
+  countdownTimer.classList.toggle("countdown-timer--urgent", seconds <= 15);
+  const spokenTime = [];
+  if (minutes > 0) spokenTime.push(`${minutes} ${minutes === 1 ? "minute" : "minutes"}`);
+  spokenTime.push(`${remainingSeconds} ${remainingSeconds === 1 ? "second" : "seconds"}`);
+  countdownTimer.setAttribute(
+    "aria-label",
+    `Time remaining: ${spokenTime.join(" and ")}`,
+  );
+};
 gameScene.setPlacementStatus(defaultPlacementStatus);
+gameScene.onCountdownChange(Math.ceil(gameScene.timeRemaining));
 
 function resetVictoryState() {
   const isLevelTwo = gameScene.currentLevel === 2;
@@ -77,9 +103,18 @@ gameScene.onLevelComplete = () => {
   placementToolbar.hidden = true;
   if (!victoryDialog.open) victoryDialog.showModal();
 };
+gameScene.onLevelFailed = () => {
+  placementToolbar.hidden = true;
+  retryLevelButton.textContent = `RETRY LEVEL ${gameScene.currentLevel}`;
+  if (dialog.open) dialog.close();
+  if (victoryDialog.open) victoryDialog.close();
+  if (!failureDialog.open) failureDialog.showModal();
+  retryLevelButton.focus();
+};
 
 function showMenu() {
   if (victoryDialog.open) victoryDialog.close();
+  if (failureDialog.open) failureDialog.close();
   gameScene.cancelInteractions(defaultPlacementStatus);
   game.stop();
   game.audio.stopAll();
@@ -93,6 +128,7 @@ function showMenu() {
 function startGame() {
   if (dialog.open) dialog.close();
   if (victoryDialog.open) victoryDialog.close();
+  if (failureDialog.open) failureDialog.close();
   gameScene.startLevel(1);
   resetVictoryState();
   menu.hidden = true;
@@ -154,10 +190,17 @@ nextLevelButton.addEventListener("click", () => {
 replayLevelButton.addEventListener("click", () => {
   victoryDialog.close();
   resetVictoryState();
-  gameScene.resetWorld();
+  gameScene.startLevel(gameScene.currentLevel);
   placementToolbar.hidden = false;
   placementTool.focus();
 });
+retryLevelButton.addEventListener("click", () => {
+  failureDialog.close();
+  gameScene.startLevel(gameScene.currentLevel);
+  placementToolbar.hidden = false;
+  placementTool.focus();
+});
+failureMenuButton.addEventListener("click", showMenu);
 panelButtons.forEach((button) => {
   button.addEventListener("click", () => openPanel(button.dataset.panel));
 });
@@ -171,6 +214,10 @@ victoryDialog.addEventListener("click", (event) => {
 });
 
 window.addEventListener("keydown", (event) => {
+  if (failureDialog.open) {
+    if (event.key === "Escape") event.preventDefault();
+    return;
+  }
   if (event.key === "Escape" && !dialog.open && !victoryDialog.open && menu.hidden) {
     event.preventDefault();
     showMenu();

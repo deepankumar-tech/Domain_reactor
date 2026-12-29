@@ -478,6 +478,35 @@ button {
   display: none;
 }
 
+.game-hud__pause {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid rgb(98 226 210 / 32%);
+  border-radius: 6px;
+  color: #cce9e8;
+  background: rgb(10 22 32 / 92%);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  pointer-events: auto;
+  transition: 160ms ease;
+}
+
+.game-hud__pause:hover,
+.game-hud__pause:focus-visible {
+  border-color: rgb(98 226 210 / 68%);
+  color: var(--color-cyan);
+  background: #142532;
+  box-shadow: 0 0 18px rgb(72 213 193 / 15%);
+}
+
 .game-hud__metric {
   display: flex;
   min-width: 0;
@@ -670,6 +699,21 @@ button {
 
 .panel-dialog[open] {
   animation: panel-arrive 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.pause-dialog {
+  border-color: rgb(98 226 210 / 34%);
+  background:
+    radial-gradient(ellipse at 50% 0, rgb(98 226 210 / 12%), transparent 52%),
+    #111a28;
+}
+
+.pause-dialog .panel-title {
+  color: #c8fff5;
+}
+
+.pause-dialog .panel-copy {
+  margin-bottom: 24px;
 }
 
 .victory-dialog {

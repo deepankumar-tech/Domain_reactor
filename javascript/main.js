@@ -22,6 +22,7 @@ const hudLevel = document.querySelector("#hud-level");
 const hudScore = document.querySelector("#hud-score");
 const hudDominoCount = document.querySelector("#hud-domino-count");
 const hudGameStatus = document.querySelector("#hud-game-status");
+const pauseButton = document.querySelector("#pause-button");
 const placementToolbar = document.querySelector("#placement-toolbar");
 const audioToggle = document.querySelector("#audio-toggle");
 const placementTool = document.querySelector("#placement-tool");
@@ -29,9 +30,13 @@ const placementStatus = document.querySelector("#placement-status");
 const countdownTimer = document.querySelector("#countdown-timer");
 const countdownValue = document.querySelector("#countdown-value");
 const dialog = document.querySelector("#menu-dialog");
+const pauseDialog = document.querySelector("#pause-dialog");
 const victoryDialog = document.querySelector("#victory-dialog");
 const failureDialog = document.querySelector("#failure-dialog");
 const dialogCloseButton = document.querySelector("#dialog-close");
+const resumeButton = document.querySelector("#resume-button");
+const pauseRestartButton = document.querySelector("#pause-restart-button");
+const pauseMenuButton = document.querySelector("#pause-menu-button");
 const panelContent = document.querySelector("#panel-content");
 const nextLevelButton = document.querySelector("#next-level-button");
 const replayLevelButton = document.querySelector("#replay-level-button");
@@ -61,6 +66,7 @@ if (
   !(hudScore instanceof HTMLElement) ||
   !(hudDominoCount instanceof HTMLElement) ||
   !(hudGameStatus instanceof HTMLElement) ||
+  !(pauseButton instanceof HTMLButtonElement) ||
   !(placementToolbar instanceof HTMLElement) ||
   !(audioToggle instanceof HTMLButtonElement) ||
   !(placementTool instanceof HTMLButtonElement) ||
@@ -68,9 +74,13 @@ if (
   !(countdownTimer instanceof HTMLElement) ||
   !(countdownValue instanceof HTMLElement) ||
   !(dialog instanceof HTMLDialogElement) ||
+  !(pauseDialog instanceof HTMLDialogElement) ||
   !(victoryDialog instanceof HTMLDialogElement) ||
   !(failureDialog instanceof HTMLDialogElement) ||
   !(dialogCloseButton instanceof HTMLButtonElement) ||
+  !(resumeButton instanceof HTMLButtonElement) ||
+  !(pauseRestartButton instanceof HTMLButtonElement) ||
+  !(pauseMenuButton instanceof HTMLButtonElement) ||
   !(nextLevelButton instanceof HTMLButtonElement) ||
   !(replayLevelButton instanceof HTMLButtonElement) ||
   !(retryLevelButton instanceof HTMLButtonElement) ||
@@ -195,7 +205,33 @@ gameScene.onLevelFailed = () => {
   retryLevelButton.focus();
 };
 
+function pauseGame() {
+  if (!game.running || dialog.open || pauseDialog.open || victoryDialog.open || failureDialog.open) return;
+  gameScene.cancelInteractions(defaultPlacementStatus);
+  if (!game.pause()) return;
+  pauseRestartButton.textContent = `RESTART LEVEL ${gameScene.currentLevel}`;
+  pauseDialog.showModal();
+  resumeButton.focus();
+}
+
+function resumeGame() {
+  if (!pauseDialog.open) return;
+  pauseDialog.close();
+  if (game.resume()) pauseButton.focus();
+}
+
+function restartPausedLevel() {
+  if (!pauseDialog.open || !game.paused) return;
+  pauseDialog.close();
+  gameScene.startLevel(gameScene.currentLevel);
+  gameHud.hidden = false;
+  placementToolbar.hidden = false;
+  game.resume();
+  pauseButton.focus();
+}
+
 function showMenu() {
+  if (pauseDialog.open) pauseDialog.close();
   if (victoryDialog.open) victoryDialog.close();
   if (failureDialog.open) failureDialog.close();
   gameScene.cancelInteractions(defaultPlacementStatus);
@@ -277,6 +313,10 @@ audioToggle.addEventListener("click", () => {
   updateAudioToggle();
 });
 placementTool.addEventListener("click", () => gameScene.togglePlacementMode());
+pauseButton.addEventListener("click", pauseGame);
+resumeButton.addEventListener("click", resumeGame);
+pauseRestartButton.addEventListener("click", restartPausedLevel);
+pauseMenuButton.addEventListener("click", showMenu);
 dialogCloseButton.addEventListener("click", () => dialog.close());
 nextLevelButton.addEventListener("click", () => {
   if (gameScene.advanceToNextLevel()) {
@@ -328,10 +368,27 @@ window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") event.preventDefault();
     return;
   }
-  if (event.key === "Escape" && !dialog.open && !victoryDialog.open && menu.hidden) {
-    event.preventDefault();
-    showMenu();
+  if (pauseDialog.open) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      resumeGame();
+    }
+    return;
   }
+  if (
+    event.key === "Escape"
+    && !dialog.open
+    && !victoryDialog.open
+    && menu.hidden
+  ) {
+    event.preventDefault();
+    pauseGame();
+  }
+});
+
+pauseDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  resumeGame();
 });
 
 window.addEventListener("pagehide", () => game.destroy(), { once: true });

@@ -14,6 +14,7 @@ export class Game {
     this.audio = new AudioManager();
     this.scenes = new SceneManager(this);
     this.running = false;
+    this.paused = false;
     this.frameId = null;
     this.previousTime = 0;
 
@@ -26,13 +27,37 @@ export class Game {
 
   start() {
     if (this.running) return;
+    this.paused = false;
     this.running = true;
     this.previousTime = performance.now();
     this.frameId = requestAnimationFrame(this.frame);
   }
 
+  pause() {
+    if (!this.running) return false;
+    this.running = false;
+    this.paused = true;
+    if (this.frameId !== null) {
+      cancelAnimationFrame(this.frameId);
+      this.frameId = null;
+    }
+    this.audio.pause();
+    return true;
+  }
+
+  resume() {
+    if (!this.paused) return false;
+    this.paused = false;
+    this.running = true;
+    this.previousTime = performance.now();
+    this.audio.resume();
+    this.frameId = requestAnimationFrame(this.frame);
+    return true;
+  }
+
   stop() {
     this.running = false;
+    this.paused = false;
     if (this.frameId !== null) {
       cancelAnimationFrame(this.frameId);
       this.frameId = null;
@@ -60,7 +85,7 @@ export class Game {
   frame = (time) => {
     if (!this.running) return;
 
-    const deltaTime = Math.min((time - this.previousTime) / 1000, 0.1);
+    const deltaTime = Math.max(0, Math.min((time - this.previousTime) / 1000, 0.1));
     this.previousTime = time;
     this.scenes.update(deltaTime);
 

@@ -78,6 +78,9 @@
           <span class="game-hud__label">STATUS</span>
           <strong class="game-hud__value" id="hud-game-status" role="status" aria-live="polite">READY</strong>
         </div>
+        <button class="game-hud__pause" id="pause-button" type="button" aria-label="Pause game">
+          <span aria-hidden="true">Ⅱ</span> PAUSE
+        </button>
       </section>
 
       <div class="placement-toolbar" id="placement-toolbar" hidden>
@@ -99,6 +102,19 @@
         <div class="panel-dialog__inner">
           <button class="dialog-close" id="dialog-close" type="button" aria-label="Close panel">×</button>
           <div id="panel-content"></div>
+        </div>
+      </dialog>
+
+      <dialog class="panel-dialog pause-dialog" id="pause-dialog" aria-labelledby="pause-title" aria-describedby="pause-copy">
+        <div class="panel-dialog__inner">
+          <p class="panel-eyebrow">SIMULATION ON HOLD</p>
+          <h2 class="panel-title" id="pause-title">PAUSED</h2>
+          <p class="panel-copy" id="pause-copy">Physics, the countdown, and game audio are paused.</p>
+          <div class="victory-actions">
+            <button class="menu-button menu-button--play" id="resume-button" type="button">RESUME</button>
+            <button class="menu-button menu-button--secondary" id="pause-restart-button" type="button">RESTART LEVEL 1</button>
+            <button class="menu-button menu-button--secondary" id="pause-menu-button" type="button">MAIN MENU</button>
+          </div>
         </div>
       </dialog>
 
@@ -157,7 +173,7 @@
       <template id="instructions-template">
         <p class="panel-eyebrow">GETTING STARTED</p>
         <h2 class="panel-title" id="panel-title">Instructions</h2>
-        <p class="panel-copy">Each level has a countdown. Reach the target before time runs out, or retry the level. Earn 10 points per toppled domino, 5 chain-bonus points for each additional domino in a successful chain, 100 points for activating the target, and 5 points per whole second remaining. Scores are tracked per level. Level 1 teaches placement in an open room; Level 2 adds a shifting relay platform and a timing challenge.</p>
+        <p class="panel-copy">Each level has a countdown. Reach the target before time runs out, or retry the level. Press Escape or Pause to stop the timer and physics; press Escape again or Resume to continue. Earn 10 points per toppled domino, 5 chain-bonus points for each additional domino in a successful chain, 100 points for activating the target, and 5 points per whole second remaining. Scores are tracked per level. Level 1 teaches placement in an open room; Level 2 adds a shifting relay platform and a timing challenge.</p>
         <div class="info-card">
           <span class="info-card__index">01</span>
           <div><h3>Place and experiment</h3><p>Select Add Domino and place tiles on a clear floor or platform. Leave roughly one tile-width between neighbors. Green previews are valid; red previews are blocked.</p></div>

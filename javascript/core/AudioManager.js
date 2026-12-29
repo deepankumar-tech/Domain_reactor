@@ -92,6 +92,20 @@ export class AudioManager {
     this.masterGain.gain.setTargetAtTime(targetVolume, now, 0.025);
   }
 
+  pause() {
+    if (!this.context || this.context.state === "closed") return;
+    this.context.suspend().catch((error) => {
+      console.error("The game audio context could not be suspended.", error);
+    });
+  }
+
+  resume() {
+    if (!this.context || this.context.state === "closed") return;
+    this.context.resume().catch((error) => {
+      console.error("The game audio context could not be resumed.", error);
+    });
+  }
+
   startMusic() {
     this.musicRequested = true;
     this.withContext((context) => {
@@ -240,7 +254,11 @@ export class AudioManager {
     const now = this.context.currentTime;
 
     for (const source of this.playing) {
-      if (source === this.musicSource && this.musicGain) {
+      if (
+        source === this.musicSource
+        && this.musicGain
+        && this.context.state === "running"
+      ) {
         this.musicGain.gain.cancelScheduledValues(now);
         this.musicGain.gain.setTargetAtTime(0, now, 0.04);
         source.stop(now + 0.18);

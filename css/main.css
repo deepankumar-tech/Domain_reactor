@@ -25,6 +25,7 @@
 
 body {
   min-height: 100vh;
+  min-height: 100svh;
   margin: 0;
   background: #080d16;
   font-family: var(--font-sans);
@@ -43,8 +44,8 @@ button {
 .game-shell {
   position: relative;
   isolation: isolate;
-  min-height: 100vh;
-  min-height: 100svh;
+  height: 100vh;
+  height: 100svh;
   overflow: hidden;
   background:
     radial-gradient(ellipse at 74% 48%, rgb(20 49 69 / 40%), transparent 44%),
@@ -162,6 +163,7 @@ button {
   z-index: 2;
   display: flex;
   min-height: 100vh;
+  min-height: 100svh;
   min-height: 100svh;
   flex-direction: column;
   padding: clamp(24px, 4vw, 54px) clamp(24px, 7.2vw, 112px) 25px;

@@ -15,12 +15,16 @@ export class Domino {
     this.hasToppled = false;
     this.mass = 1;
     this.inverseMass = 1 / this.mass;
-    this.inertia = (this.mass * (width ** 2 + height ** 2)) / 12;
-    this.inverseInertia = 1 / this.inertia;
+    this.updateMassProperties();
     this.restitution = 0.04;
     this.friction = 0.72;
     this.chainIndex = chainIndex;
     this.chainLength = chainLength;
+  }
+
+  updateMassProperties() {
+    this.inertia = (this.mass * (this.width ** 2 + this.height ** 2)) / 12;
+    this.inverseInertia = 1 / this.inertia;
   }
 
   getAxes() {

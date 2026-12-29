@@ -2,6 +2,9 @@ import { AudioManager } from "./AudioManager.js";
 import { InputManager } from "./InputManager.js";
 import { SceneManager } from "./SceneManager.js";
 
+const MAX_PIXEL_RATIO = 2;
+const MAX_CANVAS_PIXEL_COUNT = 16_777_216;
+
 export class Game {
   constructor(canvas) {
     this.canvas = canvas;
@@ -17,6 +20,9 @@ export class Game {
     this.paused = false;
     this.frameId = null;
     this.previousTime = 0;
+    this.width = 0;
+    this.height = 0;
+    this.pixelRatio = 0;
 
     this.handleResize = this.resize.bind(this);
     window.addEventListener("resize", this.handleResize);
@@ -74,12 +80,28 @@ export class Game {
   }
 
   resize() {
-    const bounds = this.canvas.getBoundingClientRect();
-    const pixelRatio = window.devicePixelRatio || 1;
-    this.canvas.width = Math.round(bounds.width * pixelRatio);
-    this.canvas.height = Math.round(bounds.height * pixelRatio);
+    const width = this.canvas.clientWidth;
+    const height = this.canvas.clientHeight;
+    const pixelRatio = Math.min(
+      window.devicePixelRatio || 1,
+      MAX_PIXEL_RATIO,
+      Math.sqrt(MAX_CANVAS_PIXEL_COUNT / Math.max(1, width * height)),
+    );
+    const canvasWidth = Math.round(width * pixelRatio);
+    const canvasHeight = Math.round(height * pixelRatio);
+    const sizeChanged = width !== this.width || height !== this.height;
+    const ratioChanged = pixelRatio !== this.pixelRatio;
+    const bitmapChanged = canvasWidth !== this.canvas.width || canvasHeight !== this.canvas.height;
+
+    if (!sizeChanged && !ratioChanged && !bitmapChanged) return;
+
+    if (canvasWidth !== this.canvas.width) this.canvas.width = canvasWidth;
+    if (canvasHeight !== this.canvas.height) this.canvas.height = canvasHeight;
     this.context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    this.scenes.current?.resize(bounds.width, bounds.height);
+    this.width = width;
+    this.height = height;
+    this.pixelRatio = pixelRatio;
+    if (sizeChanged) this.scenes.current?.resize(width, height);
   }
 
   frame = (time) => {
@@ -89,9 +111,8 @@ export class Game {
     this.previousTime = time;
     this.scenes.update(deltaTime);
 
-    const bounds = this.canvas.getBoundingClientRect();
-    this.context.clearRect(0, 0, bounds.width, bounds.height);
-    this.scenes.render(this.context, bounds.width, bounds.height);
+    this.context.clearRect(0, 0, this.width, this.height);
+    this.scenes.render(this.context, this.width, this.height);
 
     this.frameId = requestAnimationFrame(this.frame);
   };

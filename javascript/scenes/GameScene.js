@@ -472,9 +472,69 @@ export class GameScene extends Scene {
 
   resize(width, height) {
     if (!width || !height || (width === this.width && height === this.height)) return;
+
+    if (!this.width || !this.height) {
+      this.width = width;
+      this.height = height;
+      this.resetWorld();
+      return;
+    }
+
+    const scaleX = width / this.width;
+    const scaleY = height / this.height;
+    const sizeScale = Math.sqrt(scaleX * scaleY);
+    if (this.placementMode || this.dragging || this.pendingDrag) {
+      this.cancelInteractions("Viewport changed. Placement cancelled.");
+    }
+
     this.width = width;
     this.height = height;
-    this.resetWorld();
+    this.dominoWidth *= scaleX;
+    this.dominoHeight *= scaleY;
+    this.physics.gravity *= scaleY;
+
+    for (const surface of this.physics.surfaces) {
+      surface.left *= scaleX;
+      surface.right *= scaleX;
+      surface.y *= scaleY;
+    }
+
+    for (const platform of this.platforms) {
+      platform.x *= scaleX;
+      platform.baseX *= scaleX;
+      platform.y *= scaleY;
+      platform.width *= scaleX;
+      platform.thickness *= scaleY;
+      platform.depth *= scaleX;
+      if (platform.motion) platform.motion.amplitude *= scaleX;
+    }
+
+    for (const domino of this.physics.bodies) {
+      domino.x *= scaleX;
+      domino.previousX *= scaleX;
+      domino.width *= scaleX;
+      domino.velocityX *= scaleX;
+      domino.y *= scaleY;
+      domino.previousY *= scaleY;
+      domino.height *= scaleY;
+      domino.velocityY *= scaleY;
+      domino.updateMassProperties();
+    }
+
+    this.target.setPosition(
+      this.target.x * scaleX,
+      this.target.y * scaleY,
+      this.target.radius * sizeScale,
+    );
+
+    for (const particle of this.particles) {
+      particle.x *= scaleX;
+      particle.velocityX *= scaleX;
+      particle.y *= scaleY;
+      particle.velocityY *= scaleY;
+      particle.gravity *= scaleY;
+      particle.size *= sizeScale;
+    }
   }
 
   resetWorld() {

@@ -8,6 +8,7 @@ export class Domino {
     this.velocityX = 0;
     this.velocityY = 0;
     this.angularVelocity = 0;
+    this.isDragging = false;
     this.mass = 1;
     this.inverseMass = 1 / this.mass;
     this.inertia = (this.mass * (width ** 2 + height ** 2)) / 12;
@@ -55,20 +56,33 @@ export class Domino {
       && Math.abs(localY) <= this.height / 2;
   }
 
-  render(context) {
+  render(context, { ghost = false, valid = true } = {}) {
     context.save();
     context.translate(this.x, this.y);
     context.rotate(this.angle);
+    context.globalAlpha = ghost ? 0.62 : 1;
 
     const halfWidth = this.width / 2;
     const halfHeight = this.height / 2;
     const shell = context.createLinearGradient(-halfWidth, 0, halfWidth, 0);
-    shell.addColorStop(0, "#102b39");
-    shell.addColorStop(0.22, "#348091");
-    shell.addColorStop(0.52, "#1c5366");
-    shell.addColorStop(1, "#0b2333");
+    if (ghost && valid) {
+      shell.addColorStop(0, "#123a32");
+      shell.addColorStop(0.45, "#35a879");
+      shell.addColorStop(1, "#12352f");
+    } else if (ghost) {
+      shell.addColorStop(0, "#471d2b");
+      shell.addColorStop(0.45, "#ca5369");
+      shell.addColorStop(1, "#401a28");
+    } else {
+      shell.addColorStop(0, "#102b39");
+      shell.addColorStop(0.22, "#348091");
+      shell.addColorStop(0.52, "#1c5366");
+      shell.addColorStop(1, "#0b2333");
+    }
 
-    context.shadowColor = "rgba(70, 223, 212, 0.36)";
+    context.shadowColor = ghost
+      ? valid ? "rgba(90, 255, 171, 0.65)" : "rgba(255, 86, 112, 0.65)"
+      : "rgba(70, 223, 212, 0.36)";
     context.shadowBlur = 7;
     context.fillStyle = shell;
     context.beginPath();
@@ -76,9 +90,13 @@ export class Domino {
     context.fill();
     context.shadowBlur = 0;
 
-    context.strokeStyle = "rgba(166, 255, 242, 0.8)";
+    context.strokeStyle = ghost
+      ? valid ? "#9affcb" : "#ff9ba9"
+      : "rgba(166, 255, 242, 0.8)";
     context.lineWidth = Math.max(0.7, this.width * 0.09);
+    if (ghost) context.setLineDash([3, 2]);
     context.stroke();
+    context.setLineDash([]);
 
     context.fillStyle = "rgba(188, 255, 246, 0.6)";
     context.fillRect(-halfWidth * 0.38, -halfHeight * 0.82, Math.max(1, this.width * 0.1), this.height * 0.64);

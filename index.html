@@ -57,6 +57,16 @@
         <span aria-hidden="true">←</span> MAIN MENU
       </button>
 
+      <div class="placement-toolbar" id="placement-toolbar" hidden>
+        <button class="placement-tool" id="placement-tool" type="button" aria-pressed="false">
+          <span class="placement-tool__icon" aria-hidden="true">+</span>
+          ADD DOMINO
+        </button>
+        <p class="placement-status" id="placement-status" role="status" aria-live="polite">
+          Click a domino to topple it, or drag it to reposition. Space starts the floor row; R resets.
+        </p>
+      </div>
+
       <dialog class="panel-dialog" id="menu-dialog" aria-labelledby="panel-title">
         <div class="panel-dialog__inner">
           <button class="dialog-close" id="dialog-close" type="button" aria-label="Close panel">×</button>
@@ -67,14 +77,14 @@
       <template id="instructions-template">
         <p class="panel-eyebrow">GETTING STARTED</p>
         <h2 class="panel-title" id="panel-title">Instructions</h2>
-        <p class="panel-copy">The game is taking shape. This starter build opens the game scene, ready for its first gameplay systems.</p>
+        <p class="panel-copy">Build a domino chain across the reactor chamber, then set it in motion.</p>
         <div class="info-card">
           <span class="info-card__index">01</span>
-          <div><h3>Launch the game</h3><p>Select “Begin your journey” to enter the game scene.</p></div>
+          <div><h3>Place and move</h3><p>Select Add Domino, then click a clear surface. Drag existing dominoes to reposition them. Green previews are valid; red previews are blocked.</p></div>
         </div>
         <div class="info-card">
           <span class="info-card__index">02</span>
-          <div><h3>Return to the menu</h3><p>Use the Main Menu button or press Escape at any time.</p></div>
+          <div><h3>Topple the chain</h3><p>Click a domino to tip it, press Space to start the floor row, or press R to reset. Escape cancels placement; press it again to return to the menu.</p></div>
         </div>
       </template>
 

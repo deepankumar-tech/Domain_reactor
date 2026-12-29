@@ -115,6 +115,31 @@ export class PhysicsSystem {
     applyImpulse(body, impulseX, impulseY, pointX - body.x, pointY - body.y);
   }
 
+  canPlace(body, x, y, angle = 0, excludedBody = null) {
+    const previousPosition = { x: body.x, y: body.y, angle: body.angle };
+    let canPlace = true;
+
+    try {
+      body.x = x;
+      body.y = y;
+      body.angle = angle;
+
+      for (const other of this.bodies) {
+        if (other === body || other === excludedBody || other.isDragging) continue;
+        if (getCollision(body, other)) {
+          canPlace = false;
+          break;
+        }
+      }
+    } finally {
+      body.x = previousPosition.x;
+      body.y = previousPosition.y;
+      body.angle = previousPosition.angle;
+    }
+
+    return canPlace;
+  }
+
   step(deltaTime) {
     this.accumulator = Math.min(this.accumulator + deltaTime, 0.12);
     while (this.accumulator >= this.fixedStep) {
@@ -125,6 +150,7 @@ export class PhysicsSystem {
 
   simulate(deltaTime) {
     for (const body of this.bodies) {
+      if (body.isDragging) continue;
       body.velocityY += this.gravity * deltaTime;
       body.x += body.velocityX * deltaTime;
       body.y += body.velocityY * deltaTime;
@@ -151,10 +177,12 @@ export class PhysicsSystem {
   resolveBodyCollisions() {
     for (let firstIndex = 0; firstIndex < this.bodies.length; firstIndex += 1) {
       const first = this.bodies[firstIndex];
+      if (first.isDragging) continue;
       const firstRadius = Math.hypot(first.width, first.height) / 2;
 
       for (let secondIndex = firstIndex + 1; secondIndex < this.bodies.length; secondIndex += 1) {
         const second = this.bodies[secondIndex];
+        if (second.isDragging) continue;
         const radiusSum = firstRadius + Math.hypot(second.width, second.height) / 2;
         if (Math.abs(first.x - second.x) > radiusSum || Math.abs(first.y - second.y) > radiusSum) {
           continue;
@@ -237,6 +265,7 @@ export class PhysicsSystem {
 
   resolveSurfaces() {
     for (const body of this.bodies) {
+      if (body.isDragging) continue;
       const vertices = body.getVertices();
 
       for (const surface of this.surfaces) {

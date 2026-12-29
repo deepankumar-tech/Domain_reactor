@@ -6,6 +6,10 @@ const COLORS = {
   cyan: "#66e5d5",
 };
 
+const MAX_DOMINOES = 120;
+const DEFAULT_PLACEMENT_STATUS =
+  "Click a domino to topple it, or drag it to reposition. Space starts the floor row; R resets.";
+
 function fillPolygon(context, points, fill, stroke, lineWidth = 1) {
   context.beginPath();
   context.moveTo(points[0][0], points[0][1]);
@@ -286,18 +290,39 @@ export class GameScene extends Scene {
     this.physics = new PhysicsSystem(0);
     this.rows = [];
     this.dominoWidth = 0;
+    this.dominoHeight = 0;
+    this.placementMode = false;
+    this.previewDomino = null;
+    this.previewPose = null;
+    this.pendingDrag = null;
+    this.dragging = null;
+    this.placementFeedback = "";
+    this.onPlacementStatusChange = null;
     this.handlePointerDown = this.onPointerDown.bind(this);
+    this.handlePointerMove = this.onPointerMove.bind(this);
+    this.handlePointerUp = this.onPointerUp.bind(this);
+    this.handlePointerCancel = this.onPointerCancel.bind(this);
+    this.handleContextMenu = this.onContextMenu.bind(this);
     this.handleKeyDown = this.onKeyDown.bind(this);
   }
 
   enter() {
     this.game.canvas.addEventListener("pointerdown", this.handlePointerDown);
+    this.game.canvas.addEventListener("pointermove", this.handlePointerMove);
+    this.game.canvas.addEventListener("pointerup", this.handlePointerUp);
+    this.game.canvas.addEventListener("pointercancel", this.handlePointerCancel);
+    this.game.canvas.addEventListener("contextmenu", this.handleContextMenu);
     window.addEventListener("keydown", this.handleKeyDown);
   }
 
   exit() {
     this.game.canvas.removeEventListener("pointerdown", this.handlePointerDown);
+    this.game.canvas.removeEventListener("pointermove", this.handlePointerMove);
+    this.game.canvas.removeEventListener("pointerup", this.handlePointerUp);
+    this.game.canvas.removeEventListener("pointercancel", this.handlePointerCancel);
+    this.game.canvas.removeEventListener("contextmenu", this.handleContextMenu);
     window.removeEventListener("keydown", this.handleKeyDown);
+    this.cancelInteractions("Placement cancelled.");
   }
 
   update(deltaTime) {
@@ -313,6 +338,8 @@ export class GameScene extends Scene {
   }
 
   resetWorld() {
+    this.cancelInteractions("Dominoes reset.");
+
     const width = this.width;
     const height = this.height;
     const floorY = height * 0.775;
@@ -327,7 +354,7 @@ export class GameScene extends Scene {
     const centerPlatformThickness = height * 0.016;
 
     this.dominoWidth = Math.max(6, Math.min(13, width * 0.012));
-    const dominoHeight = Math.max(34, Math.min(58, height * 0.078));
+    this.dominoHeight = Math.max(34, Math.min(58, height * 0.078));
     this.physics = new PhysicsSystem(height * 2.8);
     this.rows = [];
 
@@ -348,24 +375,24 @@ export class GameScene extends Scene {
       height * 0.67 + centerPlatformThickness * 0.62 * 0.36,
     );
 
-    this.addRow(width * 0.06, width * 0.94, floorY, dominoHeight);
+    this.addRow(width * 0.06, width * 0.94, floorY, this.dominoHeight);
     this.addRow(
       leftPlatformX,
       leftPlatformX + leftPlatformWidth,
       height * 0.652 + leftPlatformThickness * 0.62 * 0.36,
-      dominoHeight,
+      this.dominoHeight,
     );
     this.addRow(
       rightPlatformX,
       rightPlatformX + rightPlatformWidth,
       height * 0.616 + rightPlatformThickness * 0.62 * 0.36,
-      dominoHeight,
+      this.dominoHeight,
     );
     this.addRow(
       centerPlatformX,
       centerPlatformX + centerPlatformWidth,
       height * 0.67 + centerPlatformThickness * 0.62 * 0.36,
-      dominoHeight,
+      this.dominoHeight,
     );
   }
 
@@ -393,23 +420,272 @@ export class GameScene extends Scene {
   }
 
   onPointerDown(event) {
-    if (!this.game.running || !event.isPrimary || event.button !== 0) return;
+    if (!this.game.running || !event.isPrimary) return;
+    if (event.button === 2) {
+      event.preventDefault();
+      this.cancelInteractions("Placement cancelled.");
+      return;
+    }
+    if (event.button !== 0) return;
 
-    const bounds = this.game.canvas.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return;
-    const x = (event.clientX - bounds.left) * (this.width / bounds.width);
-    const y = (event.clientY - bounds.top) * (this.height / bounds.height);
-    const domino = this.physics.hitTest(x, y);
+    const point = this.getCanvasPoint(event);
+    if (!point) return;
+
+    if (this.placementMode) {
+      event.preventDefault();
+      const pose = this.getPlacementPose(point.x, point.y, this.previewDomino);
+      if (pose.valid) {
+        this.placeDomino(pose);
+      } else {
+        this.setPlacementStatus("Blocked spot. Move to a clear surface to place a domino.");
+      }
+      return;
+    }
+
+    const domino = this.physics.hitTest(point.x, point.y);
     if (!domino) return;
 
     event.preventDefault();
-    this.topple(domino);
+    this.pendingDrag = {
+      domino,
+      pointerId: event.pointerId,
+      startX: point.x,
+      startY: point.y,
+      original: this.saveDominoState(domino),
+    };
+    this.game.canvas.setPointerCapture(event.pointerId);
+  }
+
+  onPointerMove(event) {
+    if (!this.game.running) return;
+    const point = this.getCanvasPoint(event);
+    if (!point) return;
+
+    if (this.placementMode) {
+      this.updatePlacementPreview(point.x, point.y);
+      return;
+    }
+
+    if (this.pendingDrag?.pointerId === event.pointerId) {
+      const distance = Math.hypot(
+        point.x - this.pendingDrag.startX,
+        point.y - this.pendingDrag.startY,
+      );
+      if (distance < 5) return;
+
+      const pending = this.pendingDrag;
+      this.pendingDrag = null;
+      pending.domino.isDragging = true;
+      this.dragging = pending;
+    }
+
+    if (this.dragging?.pointerId === event.pointerId) {
+      event.preventDefault();
+      this.updateDraggedDomino(point.x, point.y);
+    }
+  }
+
+  onPointerUp(event) {
+    this.finishPointer(event, false);
+  }
+
+  onPointerCancel(event) {
+    this.finishPointer(event, true);
+  }
+
+  onContextMenu(event) {
+    if (this.game.running) event.preventDefault();
+  }
+
+  getCanvasPoint(event) {
+    const bounds = this.game.canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return null;
+    return {
+      x: (event.clientX - bounds.left) * (this.width / bounds.width),
+      y: (event.clientY - bounds.top) * (this.height / bounds.height),
+    };
+  }
+
+  finishPointer(event, cancelled) {
+    if (this.pendingDrag?.pointerId === event.pointerId) {
+      const domino = this.pendingDrag.domino;
+      this.pendingDrag = null;
+      if (!cancelled) this.topple(domino);
+      return;
+    }
+    if (this.dragging?.pointerId !== event.pointerId) return;
+
+    const point = this.getCanvasPoint(event);
+    if (point) this.updateDraggedDomino(point.x, point.y);
+
+    const { domino, original } = this.dragging;
+    this.dragging = null;
+    if (!cancelled && this.previewPose?.valid) {
+      domino.x = this.previewPose.x;
+      domino.y = this.previewPose.y;
+      domino.angle = 0;
+      domino.velocityX = 0;
+      domino.velocityY = 0;
+      domino.angularVelocity = 0;
+      domino.isDragging = false;
+      this.setPlacementStatus("Domino moved to a clear surface.");
+    } else {
+      this.restoreDominoState(domino, original);
+      this.setPlacementStatus("That spot is blocked. The domino returned to its original place.");
+    }
+    this.previewPose = null;
+  }
+
+  saveDominoState(domino) {
+    return {
+      x: domino.x,
+      y: domino.y,
+      angle: domino.angle,
+      velocityX: domino.velocityX,
+      velocityY: domino.velocityY,
+      angularVelocity: domino.angularVelocity,
+    };
+  }
+
+  restoreDominoState(domino, state) {
+    Object.assign(domino, state);
+    domino.isDragging = false;
+  }
+
+  updateDraggedDomino(x, y) {
+    const { domino } = this.dragging;
+    this.previewPose = this.getPlacementPose(x, y, domino, domino);
+    domino.x = this.previewPose.x;
+    domino.y = this.previewPose.y;
+    domino.angle = 0;
+    const feedback = this.previewPose.valid
+      ? "Clear surface. Release to place the domino."
+      : "Blocked spot. Release to return the domino.";
+    if (feedback !== this.placementFeedback) this.setPlacementStatus(feedback);
+  }
+
+  getPlacementPose(x, y, domino, excludedDomino = null) {
+    let nearestSurface = null;
+    let nearestDistance = Infinity;
+
+    for (const surface of this.physics.surfaces) {
+      if (surface.right - surface.left < domino.width) continue;
+      if (x < surface.left - domino.width / 2 || x > surface.right + domino.width / 2) continue;
+
+      const distance = Math.abs(y - surface.y);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestSurface = surface;
+      }
+    }
+
+    if (!nearestSurface || nearestDistance > Math.max(domino.height * 1.35, 48)) {
+      return {
+        x: Math.max(domino.width / 2, Math.min(this.width - domino.width / 2, x)),
+        y: Math.max(domino.height / 2, Math.min(this.height - domino.height / 2, y)),
+        surface: null,
+        valid: false,
+      };
+    }
+
+    const snappedX = Math.max(
+      nearestSurface.left + domino.width / 2,
+      Math.min(nearestSurface.right - domino.width / 2, x),
+    );
+    const snappedY = nearestSurface.y - domino.height / 2;
+    return {
+      x: snappedX,
+      y: snappedY,
+      surface: nearestSurface,
+      valid: this.physics.canPlace(domino, snappedX, snappedY, 0, excludedDomino),
+    };
+  }
+
+  updatePlacementPreview(x, y) {
+    if (!this.previewDomino) return;
+    this.previewPose = this.getPlacementPose(x, y, this.previewDomino);
+    this.previewDomino.x = this.previewPose.x;
+    this.previewDomino.y = this.previewPose.y;
+    this.previewDomino.angle = 0;
+
+    const feedback = this.previewPose.valid
+      ? "Clear surface. Click to place; Esc or right-click cancels."
+      : "Blocked spot. Move to a clear surface to place.";
+    if (feedback !== this.placementFeedback) this.setPlacementStatus(feedback);
+  }
+
+  placeDomino(pose) {
+    if (this.physics.bodies.length >= MAX_DOMINOES) {
+      this.setPlacementStatus("Placement limit reached. Press R to reset the chamber.");
+      return;
+    }
+
+    this.physics.addBody(new Domino({
+      x: pose.x,
+      y: pose.y,
+      width: this.dominoWidth,
+      height: this.dominoHeight,
+      chainIndex: 0,
+      chainLength: 1,
+    }));
+    this.previewPose = null;
+    this.placementFeedback = "";
+    this.setPlacementStatus("Domino placed. Select another clear spot or press Esc to finish.");
+  }
+
+  togglePlacementMode() {
+    if (!this.game.running) return;
+    if (this.placementMode) {
+      this.cancelInteractions("Placement cancelled.");
+      return;
+    }
+
+    if (this.physics.bodies.length >= MAX_DOMINOES) {
+      this.setPlacementStatus("Placement limit reached. Press R to reset the chamber.");
+      return;
+    }
+    this.placementMode = true;
+    this.previewDomino = new Domino({
+      x: 0,
+      y: 0,
+      width: this.dominoWidth,
+      height: this.dominoHeight,
+      chainIndex: 0,
+      chainLength: 1,
+    });
+    this.placementFeedback = "";
+    this.setPlacementStatus("Move over a clear surface, then click to place. Esc cancels.");
+  }
+
+  cancelInteractions(message) {
+    if (this.dragging) {
+      this.restoreDominoState(this.dragging.domino, this.dragging.original);
+    }
+    this.dragging = null;
+    this.pendingDrag = null;
+    this.placementMode = false;
+    this.previewDomino = null;
+    this.previewPose = null;
+    this.placementFeedback = "";
+    this.setPlacementStatus(message);
+  }
+
+  setPlacementStatus(message) {
+    this.placementFeedback = message;
+    this.onPlacementStatusChange?.({
+      active: this.placementMode,
+      message,
+    });
   }
 
   onKeyDown(event) {
     if (!this.game.running || event.repeat) return;
 
-    if (event.code === "Space") {
+    if (event.key === "Escape" && (this.placementMode || this.dragging || this.pendingDrag)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      this.cancelInteractions("Placement cancelled.");
+    } else if (event.code === "Space" && !this.placementMode) {
       event.preventDefault();
       this.topple(this.rows[0]?.[0]);
     } else if (event.code === "KeyR") {
@@ -470,19 +746,17 @@ export class GameScene extends Scene {
 
     const dominoes = [...this.physics.bodies].sort((first, second) => first.y - second.y);
     for (const domino of dominoes) {
-      domino.render(context);
+      domino.render(context, {
+        ghost: domino.isDragging,
+        valid: this.previewPose?.valid ?? false,
+      });
     }
 
-    context.fillStyle = "rgba(201, 229, 236, 0.66)";
-    context.font = "500 10px Consolas, monospace";
-    context.textAlign = "left";
-    context.textBaseline = "top";
-    context.fillText("REACTOR CHAMBER  /  01", width * 0.035, Math.max(height * 0.12, 72));
-    context.textAlign = "right";
-    context.fillStyle = "rgba(147, 182, 198, 0.52)";
-    context.fillText("SECTOR  A", width * 0.965, height * 0.045);
-    context.textAlign = "center";
-    context.fillStyle = "rgba(150, 195, 207, 0.76)";
-    context.fillText("TAP A DOMINO  ·  SPACE STARTS  ·  R RESETS", width / 2, Math.max(height * 0.12, 72) + 14);
+    if (this.placementMode && this.previewDomino && this.previewPose) {
+      this.previewDomino.render(context, {
+        ghost: true,
+        valid: this.previewPose.valid,
+      });
+    }
   }
 }

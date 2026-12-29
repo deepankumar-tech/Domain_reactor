@@ -298,6 +298,7 @@ button {
 
 .menu-button:focus-visible,
 .return-button:focus-visible,
+.placement-tool:focus-visible,
 .dialog-close:focus-visible,
 .toggle-input:focus-visible {
   outline: 2px solid #8af3e3;
@@ -438,6 +439,89 @@ button {
 
 .return-button[hidden] {
   display: none;
+}
+
+.placement-toolbar {
+  position: absolute;
+  z-index: 4;
+  top: clamp(20px, 4vw, 44px);
+  right: clamp(20px, 4vw, 48px);
+  display: flex;
+  width: min(280px, calc(100vw - 150px));
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.placement-toolbar[hidden] {
+  display: none;
+}
+
+.placement-tool {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 15px 0 11px;
+  border: 1px solid rgb(144 169 184 / 25%);
+  border-radius: 6px;
+  color: #d9e5e9;
+  background: rgb(15 24 36 / 92%);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 18%);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 180ms ease,
+    transform 160ms ease;
+}
+
+.placement-tool:hover {
+  border-color: rgb(98 226 210 / 60%);
+  color: #f0fffc;
+  background: #142a36;
+  transform: translateY(-2px);
+}
+
+.placement-tool:active {
+  transform: scale(0.98);
+}
+
+.placement-tool[aria-pressed="true"] {
+  border-color: #62e2d2;
+  color: #071613;
+  background: linear-gradient(110deg, #7aecd8, #54cbbb);
+  box-shadow: 0 0 24px rgb(72 213 193 / 24%);
+}
+
+.placement-tool__icon {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.placement-status {
+  max-width: 100%;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid rgb(126 165 179 / 14%);
+  border-radius: 5px;
+  color: #aebdc6;
+  background: rgb(8 14 23 / 76%);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.55;
+  text-align: right;
+  text-shadow: 0 1px 5px #07111d;
 }
 
 .is-playing .space-backdrop {
@@ -759,6 +843,23 @@ button {
   }
 
   .menu-note {
+    font-size: 8px;
+  }
+
+  .placement-toolbar {
+    top: 16px;
+    right: 12px;
+    width: min(210px, calc(100vw - 138px));
+  }
+
+  .placement-tool {
+    min-height: 38px;
+    padding-inline: 8px 11px;
+    font-size: 9px;
+  }
+
+  .placement-status {
+    padding: 6px 8px;
     font-size: 8px;
   }
 

@@ -701,6 +701,71 @@ button {
   animation: panel-arrive 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+.level-selection-dialog {
+  width: min(100% - 32px, 640px);
+  max-width: 640px;
+}
+
+.level-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 22px;
+}
+
+.level-option {
+  display: flex;
+  min-height: 166px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid rgb(122 166 179 / 25%);
+  border-radius: 8px;
+  color: #eef4f7;
+  background: linear-gradient(145deg, rgb(24 47 60 / 90%), rgb(13 23 35 / 96%));
+  cursor: pointer;
+  text-align: left;
+  transition: 180ms ease;
+}
+
+.level-option:hover,
+.level-option:focus-visible {
+  border-color: rgb(98 226 210 / 65%);
+  background: linear-gradient(145deg, rgb(32 72 79 / 96%), rgb(13 30 42 / 98%));
+  box-shadow: 0 0 24px rgb(72 213 193 / 12%);
+  transform: translateY(-2px);
+}
+
+.level-option__index,
+.level-option__meta {
+  color: var(--color-cyan);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.level-option strong {
+  font-size: 17px;
+}
+
+.level-option small {
+  flex: 1;
+  color: #a9bac5;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.level-option__meta {
+  color: #96a9b5;
+  font-size: 8px;
+}
+
+.level-selection-back {
+  width: 100%;
+}
+
 .pause-dialog {
   border-color: rgb(98 226 210 / 34%);
   background:
@@ -1212,6 +1277,18 @@ button {
 
   .menu-content {
     padding-block: 72px;
+  }
+
+  .level-options {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin-block: 16px;
+  }
+
+  .level-option {
+    min-height: 130px;
+    gap: 7px;
+    padding: 13px;
   }
 
   .game-title {

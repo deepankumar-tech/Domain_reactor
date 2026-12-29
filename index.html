@@ -35,7 +35,7 @@
           <nav class="menu-actions" aria-label="Main menu">
             <button class="menu-button menu-button--play" id="play-button" type="button">
               <span class="play-icon" aria-hidden="true"></span>
-              <span>Begin your journey</span>
+              <span>Choose a level</span>
               <span class="button-arrow" aria-hidden="true">↗</span>
             </button>
             <div class="secondary-actions">
@@ -102,6 +102,29 @@
         <div class="panel-dialog__inner">
           <button class="dialog-close" id="dialog-close" type="button" aria-label="Close panel">×</button>
           <div id="panel-content"></div>
+        </div>
+      </dialog>
+
+      <dialog class="panel-dialog level-selection-dialog" id="level-selection-dialog" aria-labelledby="level-selection-title" aria-describedby="level-selection-copy">
+        <div class="panel-dialog__inner">
+          <p class="panel-eyebrow">SELECT YOUR CHAMBER</p>
+          <h2 class="panel-title" id="level-selection-title">Choose a level</h2>
+          <p class="panel-copy" id="level-selection-copy">Each chamber has its own chain-reaction puzzle.</p>
+          <div class="level-options">
+            <button class="level-option" id="level-one-button" type="button">
+              <span class="level-option__index">LEVEL 01 / BEGINNER</span>
+              <strong>First Reaction</strong>
+              <small>Learn the placement and chain-reaction basics.</small>
+              <span class="level-option__meta">90 SEC · OPEN ROOM</span>
+            </button>
+            <button class="level-option" id="level-two-button" type="button">
+              <span class="level-option__index">LEVEL 02 / TIMING</span>
+              <strong>Shifting Relay</strong>
+              <small>Time your chain across a moving platform.</small>
+              <span class="level-option__meta">120 SEC · MOVING PLATFORM</span>
+            </button>
+          </div>
+          <button class="menu-button menu-button--secondary level-selection-back" id="level-selection-back" type="button">BACK TO MAIN MENU</button>
         </div>
       </dialog>
 

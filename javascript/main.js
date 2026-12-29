@@ -1,4 +1,5 @@
 import { Game } from "./core/Game.js";
+import { GAME_STATES, GameStateManager } from "./core/GameStateManager.js";
 import { GameScene } from "./scenes/GameScene.js";
 
 const canvas = document.querySelector("#game-canvas");
@@ -30,6 +31,10 @@ const placementStatus = document.querySelector("#placement-status");
 const countdownTimer = document.querySelector("#countdown-timer");
 const countdownValue = document.querySelector("#countdown-value");
 const dialog = document.querySelector("#menu-dialog");
+const levelSelectionDialog = document.querySelector("#level-selection-dialog");
+const levelOneButton = document.querySelector("#level-one-button");
+const levelTwoButton = document.querySelector("#level-two-button");
+const levelSelectionBackButton = document.querySelector("#level-selection-back");
 const pauseDialog = document.querySelector("#pause-dialog");
 const victoryDialog = document.querySelector("#victory-dialog");
 const failureDialog = document.querySelector("#failure-dialog");
@@ -74,6 +79,10 @@ if (
   !(countdownTimer instanceof HTMLElement) ||
   !(countdownValue instanceof HTMLElement) ||
   !(dialog instanceof HTMLDialogElement) ||
+  !(levelSelectionDialog instanceof HTMLDialogElement) ||
+  !(levelOneButton instanceof HTMLButtonElement) ||
+  !(levelTwoButton instanceof HTMLButtonElement) ||
+  !(levelSelectionBackButton instanceof HTMLButtonElement) ||
   !(pauseDialog instanceof HTMLDialogElement) ||
   !(victoryDialog instanceof HTMLDialogElement) ||
   !(failureDialog instanceof HTMLDialogElement) ||
@@ -100,6 +109,15 @@ if (
   !(panelContent instanceof HTMLElement)
 ) {
   throw new Error("The game interface is missing a required element.");
+}
+
+const gameState = new GameStateManager(GAME_STATES.MAIN_MENU, (nextState) => {
+  document.body.dataset.gameState = nextState;
+});
+document.body.dataset.gameState = gameState.current;
+
+function transitionTo(nextState) {
+  gameState.transition(nextState);
 }
 
 gameScene.onPlacementStatusChange = ({ active, message }) => {
@@ -187,6 +205,7 @@ function updateVictoryScore() {
 }
 
 gameScene.onLevelComplete = () => {
+  transitionTo(GAME_STATES.LEVEL_COMPLETED);
   resetVictoryState();
   updateVictoryScore();
   if (dialog.open) dialog.close();
@@ -195,6 +214,7 @@ gameScene.onLevelComplete = () => {
   if (!victoryDialog.open) victoryDialog.showModal();
 };
 gameScene.onLevelFailed = () => {
+  transitionTo(GAME_STATES.GAME_OVER);
   placementToolbar.hidden = true;
   gameHud.hidden = false;
   failureFinalScore.textContent = formatScore(gameScene.score);
@@ -205,32 +225,58 @@ gameScene.onLevelFailed = () => {
   retryLevelButton.focus();
 };
 
+function openLevelSelection() {
+  if (!gameState.is(GAME_STATES.MAIN_MENU)) return;
+  levelSelectionDialog.showModal();
+  transitionTo(GAME_STATES.LEVEL_SELECTION);
+  levelOneButton.focus();
+}
+
+function closeLevelSelection() {
+  if (!levelSelectionDialog.open) return;
+  levelSelectionDialog.close();
+  transitionTo(GAME_STATES.MAIN_MENU);
+  playButton.focus();
+}
+
 function pauseGame() {
-  if (!game.running || dialog.open || pauseDialog.open || victoryDialog.open || failureDialog.open) return;
+  if (
+    !gameState.is(GAME_STATES.PLAYING)
+    || !game.running
+    || dialog.open
+    || pauseDialog.open
+    || victoryDialog.open
+    || failureDialog.open
+  ) return;
   gameScene.cancelInteractions(defaultPlacementStatus);
   if (!game.pause()) return;
   pauseRestartButton.textContent = `RESTART LEVEL ${gameScene.currentLevel}`;
   pauseDialog.showModal();
+  transitionTo(GAME_STATES.PAUSED);
   resumeButton.focus();
 }
 
 function resumeGame() {
-  if (!pauseDialog.open) return;
+  if (!pauseDialog.open || !gameState.is(GAME_STATES.PAUSED)) return;
   pauseDialog.close();
-  if (game.resume()) pauseButton.focus();
+  if (game.resume()) {
+    transitionTo(GAME_STATES.PLAYING);
+    pauseButton.focus();
+  }
 }
 
 function restartPausedLevel() {
-  if (!pauseDialog.open || !game.paused) return;
+  if (!pauseDialog.open || !game.paused || !gameState.is(GAME_STATES.PAUSED)) return;
   pauseDialog.close();
   gameScene.startLevel(gameScene.currentLevel);
   gameHud.hidden = false;
   placementToolbar.hidden = false;
-  game.resume();
+  if (game.resume()) transitionTo(GAME_STATES.PLAYING);
   pauseButton.focus();
 }
 
 function showMenu() {
+  if (levelSelectionDialog.open) levelSelectionDialog.close();
   if (pauseDialog.open) pauseDialog.close();
   if (victoryDialog.open) victoryDialog.close();
   if (failureDialog.open) failureDialog.close();
@@ -239,6 +285,7 @@ function showMenu() {
   game.audio.stopAll();
   document.body.classList.remove("is-playing");
   menu.hidden = false;
+  if (!gameState.is(GAME_STATES.MAIN_MENU)) transitionTo(GAME_STATES.MAIN_MENU);
   animateMenuEntry();
   menuReturnButton.hidden = true;
   gameHud.hidden = true;
@@ -246,11 +293,14 @@ function showMenu() {
   playButton.focus();
 }
 
-function startGame() {
+function startGame(level) {
+  if (!gameState.is(GAME_STATES.LEVEL_SELECTION)) return;
+  levelSelectionDialog.close();
   if (dialog.open) dialog.close();
   if (victoryDialog.open) victoryDialog.close();
   if (failureDialog.open) failureDialog.close();
-  gameScene.startLevel(1);
+  gameScene.startLevel(level);
+  transitionTo(GAME_STATES.PLAYING);
   resetVictoryState();
   menu.hidden = true;
   menuReturnButton.hidden = false;
@@ -306,7 +356,10 @@ function openPanel(name) {
   dialogCloseButton.focus();
 }
 
-playButton.addEventListener("click", startGame);
+playButton.addEventListener("click", openLevelSelection);
+levelOneButton.addEventListener("click", () => startGame(1));
+levelTwoButton.addEventListener("click", () => startGame(2));
+levelSelectionBackButton.addEventListener("click", closeLevelSelection);
 menuReturnButton.addEventListener("click", showMenu);
 audioToggle.addEventListener("click", () => {
   game.audio.muted = !game.audio.muted;
@@ -321,6 +374,7 @@ dialogCloseButton.addEventListener("click", () => dialog.close());
 nextLevelButton.addEventListener("click", () => {
   if (gameScene.advanceToNextLevel()) {
     victoryDialog.close();
+    transitionTo(GAME_STATES.PLAYING);
     resetVictoryState();
     gameHud.hidden = false;
     placementToolbar.hidden = false;
@@ -339,6 +393,7 @@ replayLevelButton.addEventListener("click", () => {
   victoryDialog.close();
   resetVictoryState();
   gameScene.startLevel(gameScene.currentLevel);
+  transitionTo(GAME_STATES.PLAYING);
   gameHud.hidden = false;
   placementToolbar.hidden = false;
   placementTool.focus();
@@ -346,6 +401,7 @@ replayLevelButton.addEventListener("click", () => {
 retryLevelButton.addEventListener("click", () => {
   failureDialog.close();
   gameScene.startLevel(gameScene.currentLevel);
+  transitionTo(GAME_STATES.PLAYING);
   gameHud.hidden = false;
   placementToolbar.hidden = false;
   placementTool.focus();
@@ -366,6 +422,13 @@ victoryDialog.addEventListener("click", (event) => {
 window.addEventListener("keydown", (event) => {
   if (failureDialog.open) {
     if (event.key === "Escape") event.preventDefault();
+    return;
+  }
+  if (levelSelectionDialog.open) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeLevelSelection();
+    }
     return;
   }
   if (pauseDialog.open) {
@@ -389,6 +452,11 @@ window.addEventListener("keydown", (event) => {
 pauseDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
   resumeGame();
+});
+
+levelSelectionDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeLevelSelection();
 });
 
 window.addEventListener("pagehide", () => game.destroy(), { once: true });

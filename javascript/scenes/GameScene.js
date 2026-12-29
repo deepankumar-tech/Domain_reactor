@@ -287,7 +287,7 @@ export class GameScene extends Scene {
     this.elapsedTime = 0;
     this.width = 0;
     this.height = 0;
-    this.physics = new PhysicsSystem(0);
+    this.physics = this.createPhysics(0);
     this.rows = [];
     this.dominoWidth = 0;
     this.dominoHeight = 0;
@@ -355,7 +355,7 @@ export class GameScene extends Scene {
 
     this.dominoWidth = Math.max(6, Math.min(13, width * 0.012));
     this.dominoHeight = Math.max(34, Math.min(58, height * 0.078));
-    this.physics = new PhysicsSystem(height * 2.8);
+    this.physics = this.createPhysics(height * 2.8);
     this.rows = [];
 
     this.physics.addSurface(0, width, floorY);
@@ -417,6 +417,14 @@ export class GameScene extends Scene {
     }
 
     this.rows.push(row);
+  }
+
+  createPhysics(gravity) {
+    const physics = new PhysicsSystem(gravity);
+    physics.onBodyImpact = (first, second, normal, impactSpeed) => {
+      this.handleDominoImpact(first, second, normal, impactSpeed);
+    };
+    return physics;
   }
 
   onPointerDown(event) {
@@ -527,6 +535,7 @@ export class GameScene extends Scene {
       domino.velocityX = 0;
       domino.velocityY = 0;
       domino.angularVelocity = 0;
+      domino.hasToppled = false;
       domino.isDragging = false;
       this.setPlacementStatus("Domino moved to a clear surface.");
     } else {
@@ -544,6 +553,7 @@ export class GameScene extends Scene {
       velocityX: domino.velocityX,
       velocityY: domino.velocityY,
       angularVelocity: domino.angularVelocity,
+      hasToppled: domino.hasToppled,
     };
   }
 
@@ -696,9 +706,26 @@ export class GameScene extends Scene {
   topple(domino) {
     if (!domino) return;
     const direction = domino.chainIndex < domino.chainLength - 1 ? 1 : -1;
+    this.startTopple(domino, direction, 55);
+  }
+
+  handleDominoImpact(first, second, normal, impactSpeed) {
+    if (first.hasToppled === second.hasToppled || impactSpeed < 4) return;
+    const source = first.hasToppled ? first : second;
+    const target = source === first ? second : first;
+    if (target.isDragging) return;
+    const direction = Math.sign(normal.x) * (source === first ? 1 : -1);
+    const fallDirection = direction || Math.sign(target.x - source.x) || 1;
+    const impulse = Math.min(55, Math.max(20, impactSpeed * 1.5));
+    this.startTopple(target, fallDirection, impulse);
+  }
+
+  startTopple(domino, direction, impulse) {
+    if (!domino || domino.hasToppled || domino.isDragging) return;
+    domino.hasToppled = true;
     this.physics.applyImpulse(
       domino,
-      direction * 55,
+      direction * impulse,
       0,
       domino.x,
       domino.y - domino.height * 0.4,

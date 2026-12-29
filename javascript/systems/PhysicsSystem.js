@@ -203,11 +203,11 @@ export class PhysicsSystem {
     const firstOffsetY = contactY - first.y;
     const secondOffsetX = contactX - second.x;
     const secondOffsetY = contactY - second.y;
+    const firstVelocity = pointVelocity(first, firstOffsetX, firstOffsetY);
+    const secondVelocity = pointVelocity(second, secondOffsetX, secondOffsetY);
     const relativeVelocity = {
-      x: pointVelocity(second, secondOffsetX, secondOffsetY).x
-        - pointVelocity(first, firstOffsetX, firstOffsetY).x,
-      y: pointVelocity(second, secondOffsetX, secondOffsetY).y
-        - pointVelocity(first, firstOffsetX, firstOffsetY).y,
+      x: secondVelocity.x - firstVelocity.x,
+      y: secondVelocity.y - firstVelocity.y,
     };
     const normalVelocity = relativeVelocity.x * normal.x + relativeVelocity.y * normal.y;
     const firstCross = firstOffsetX * normal.y - firstOffsetY * normal.x;
@@ -251,6 +251,8 @@ export class PhysicsSystem {
         applyImpulse(first, -tangentX * frictionImpulse, -tangentY * frictionImpulse, firstOffsetX, firstOffsetY);
         applyImpulse(second, tangentX * frictionImpulse, tangentY * frictionImpulse, secondOffsetX, secondOffsetY);
       }
+
+      this.onBodyImpact?.(first, second, normal, -normalVelocity);
     }
 
     const inverseMass = first.inverseMass + second.inverseMass;

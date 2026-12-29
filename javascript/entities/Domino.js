@@ -9,6 +9,7 @@ export class Domino {
     this.velocityY = 0;
     this.angularVelocity = 0;
     this.isDragging = false;
+    this.hasToppled = false;
     this.mass = 1;
     this.inverseMass = 1 / this.mass;
     this.inertia = (this.mass * (width ** 2 + height ** 2)) / 12;

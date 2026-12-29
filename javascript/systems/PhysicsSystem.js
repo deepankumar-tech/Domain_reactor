@@ -115,6 +115,7 @@ export class PhysicsSystem {
     this.surfaces = [];
     this.fixedStep = 1 / 120;
     this.accumulator = 0;
+    this.interpolationAlpha = 0;
     this.solverIterations = 3;
   }
 
@@ -175,11 +176,20 @@ export class PhysicsSystem {
       this.simulate(this.fixedStep);
       this.accumulator -= this.fixedStep;
     }
+    this.interpolationAlpha = this.accumulator / this.fixedStep;
   }
 
   simulate(deltaTime) {
     for (const body of this.bodies) {
-      if (body.isDragging) continue;
+      if (body.isDragging) {
+        body.previousX = body.x;
+        body.previousY = body.y;
+        body.previousAngle = body.angle;
+        continue;
+      }
+      body.previousX = body.x;
+      body.previousY = body.y;
+      body.previousAngle = body.angle;
       body.velocityY += this.gravity * deltaTime;
       body.x += body.velocityX * deltaTime;
       body.y += body.velocityY * deltaTime;

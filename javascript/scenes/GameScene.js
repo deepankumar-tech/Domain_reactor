@@ -320,6 +320,7 @@ export class GameScene extends Scene {
     this.gameStatus = "READY";
     this.levelFailed = false;
     this.levelComplete = false;
+    this.particles = [];
     this.width = 0;
     this.height = 0;
     this.physics = this.createPhysics(0);
@@ -339,6 +340,7 @@ export class GameScene extends Scene {
     this.onPlacementStatusChange = null;
     this.onHudChange = null;
     this.onCountdownChange = null;
+    this.onLevelStart = null;
     this.onLevelFailed = null;
     this.onLevelComplete = null;
     this.handlePointerDown = this.onPointerDown.bind(this);
@@ -370,6 +372,7 @@ export class GameScene extends Scene {
 
   update(deltaTime) {
     this.elapsedTime += deltaTime;
+    this.updateParticleEffects(deltaTime);
 
     if (!this.levelFailed && !this.levelComplete) {
       this.timeRemaining = Math.max(0, this.timeRemaining - deltaTime);
@@ -402,6 +405,12 @@ export class GameScene extends Scene {
       this.levelComplete = true;
       this.score += 100;
       this.setGameStatus("COMPLETE");
+      this.spawnParticles(
+        this.target.x,
+        this.target.y,
+        42,
+        ["#ffe28a", "#fff4c2", "#76f4df"],
+      );
       this.game?.audio?.playTargetActivation();
       this.setPlacementStatus(`Level ${this.currentLevel} complete! Target activated.`);
       this.onLevelComplete?.();
@@ -456,6 +465,7 @@ export class GameScene extends Scene {
     this.dominoWidth = Math.max(6, Math.min(13, width * 0.012));
     this.dominoHeight = Math.max(34, Math.min(58, height * 0.078));
     this.physics = this.createPhysics(height * 2.8);
+    this.particles.length = 0;
     this.rows = [];
     this.platforms = [];
     this.movingPlatforms = [];
@@ -614,6 +624,7 @@ export class GameScene extends Scene {
     this.levelComplete = false;
     this.notifyCountdown();
     this.resetWorld();
+    this.onLevelStart?.();
   }
 
   advanceToNextLevel() {
@@ -751,6 +762,7 @@ export class GameScene extends Scene {
       this.restoreDominoState(domino, original);
       this.setPlacementStatus("That spot is blocked. The domino returned to its original place.");
     }
+    domino.syncPreviousPose();
     this.previewPose = null;
   }
 
@@ -947,6 +959,12 @@ export class GameScene extends Scene {
     this.score += 10;
     this.gameStatus = "CHAIN ACTIVE";
     this.notifyHud();
+    this.spawnParticles(
+      domino.x,
+      domino.y - domino.height * 0.24,
+      8,
+      ["#66e5d5", "#b7fff5", "#ffe28a"],
+    );
     this.game?.audio?.playDominoFall();
     this.physics.applyImpulse(
       domino,
@@ -955,6 +973,73 @@ export class GameScene extends Scene {
       domino.x,
       domino.y - domino.height * 0.4,
     );
+  }
+
+  spawnParticles(x, y, count, colors) {
+    for (let index = 0; index < count; index += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 34 + Math.random() * 116;
+      const life = 0.32 + Math.random() * 0.58;
+      this.particles.push({
+        x,
+        y,
+        velocityX: Math.cos(angle) * speed,
+        velocityY: Math.sin(angle) * speed,
+        gravity: 24 + Math.random() * 76,
+        life,
+        maxLife: life,
+        size: 1.2 + Math.random() * 2.1,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      });
+    }
+
+    if (this.particles.length > 120) {
+      this.particles.splice(0, this.particles.length - 120);
+    }
+  }
+
+  updateParticleEffects(deltaTime) {
+    for (let index = this.particles.length - 1; index >= 0; index -= 1) {
+      const particle = this.particles[index];
+      particle.life -= deltaTime;
+      if (particle.life <= 0) {
+        this.particles.splice(index, 1);
+        continue;
+      }
+
+      particle.velocityY += particle.gravity * deltaTime;
+      particle.velocityX *= Math.max(0, 1 - deltaTime * 1.4);
+      particle.velocityY *= Math.max(0, 1 - deltaTime * 0.45);
+      particle.x += particle.velocityX * deltaTime;
+      particle.y += particle.velocityY * deltaTime;
+    }
+  }
+
+  renderParticleEffects(context) {
+    if (!this.particles.length) return;
+
+    context.save();
+    context.globalCompositeOperation = "lighter";
+    for (const particle of this.particles) {
+      const alpha = particle.life / particle.maxLife;
+      context.globalAlpha = alpha;
+      context.strokeStyle = particle.color;
+      context.fillStyle = particle.color;
+      context.lineWidth = Math.max(0.7, particle.size * 0.55);
+      context.shadowColor = particle.color;
+      context.shadowBlur = particle.size * 2;
+      context.beginPath();
+      context.moveTo(
+        particle.x - particle.velocityX * 0.025,
+        particle.y - particle.velocityY * 0.025,
+      );
+      context.lineTo(particle.x, particle.y);
+      context.stroke();
+      context.beginPath();
+      context.arc(particle.x, particle.y, particle.size * 0.55, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.restore();
   }
 
   render(context, width, height) {
@@ -1009,6 +1094,7 @@ export class GameScene extends Scene {
       domino.render(context, {
         ghost: domino.isDragging,
         valid: this.previewPose?.valid ?? false,
+        interpolation: this.physics.interpolationAlpha,
       });
     }
 
@@ -1020,5 +1106,7 @@ export class GameScene extends Scene {
         valid: this.previewPose.valid,
       });
     }
+
+    this.renderParticleEffects(context);
   }
 }

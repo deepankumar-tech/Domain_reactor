@@ -13,6 +13,7 @@ const game = new Game(canvas);
 const gameScene = new GameScene();
 game.scenes.change(gameScene);
 
+const gameShell = canvas.closest(".game-shell");
 const menu = document.querySelector("#main-menu");
 const playButton = document.querySelector("#play-button");
 const menuReturnButton = document.querySelector("#menu-return");
@@ -43,6 +44,7 @@ const victoryCopy = document.querySelector("#victory-copy");
 const panelButtons = document.querySelectorAll("[data-panel]");
 
 if (
+  !(gameShell instanceof HTMLElement) ||
   !(menu instanceof HTMLElement) ||
   !(playButton instanceof HTMLButtonElement) ||
   !(menuReturnButton instanceof HTMLButtonElement) ||
@@ -106,6 +108,25 @@ function updateAudioToggle() {
   audioToggle.setAttribute("title", label);
   audioToggle.setAttribute("aria-pressed", String(muted));
 }
+function animateScreenEntry() {
+  gameShell.classList.remove("screen-entering");
+  void gameShell.offsetWidth;
+  gameShell.classList.add("screen-entering");
+}
+function animateMenuEntry() {
+  menu.classList.remove("menu-arriving");
+  void menu.offsetWidth;
+  menu.classList.add("menu-arriving");
+}
+gameShell.addEventListener("animationend", (event) => {
+  if (event.target === canvas && event.animationName === "gameplay-arrive") {
+    gameShell.classList.remove("screen-entering");
+  }
+});
+menu.addEventListener("animationend", (event) => {
+  if (event.animationName === "menu-return") menu.classList.remove("menu-arriving");
+});
+gameScene.onLevelStart = animateScreenEntry;
 gameScene.setPlacementStatus(defaultPlacementStatus);
 gameScene.notifyHud();
 gameScene.onCountdownChange(Math.ceil(gameScene.timeRemaining));
@@ -149,6 +170,7 @@ function showMenu() {
   game.audio.stopAll();
   document.body.classList.remove("is-playing");
   menu.hidden = false;
+  animateMenuEntry();
   menuReturnButton.hidden = true;
   gameHud.hidden = true;
   placementToolbar.hidden = true;

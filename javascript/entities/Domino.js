@@ -5,6 +5,9 @@ export class Domino {
     this.width = width;
     this.height = height;
     this.angle = 0;
+    this.previousX = x;
+    this.previousY = y;
+    this.previousAngle = 0;
     this.velocityX = 0;
     this.velocityY = 0;
     this.angularVelocity = 0;
@@ -57,10 +60,25 @@ export class Domino {
       && Math.abs(localY) <= this.height / 2;
   }
 
-  render(context, { ghost = false, valid = true } = {}) {
+  syncPreviousPose() {
+    this.previousX = this.x;
+    this.previousY = this.y;
+    this.previousAngle = this.angle;
+  }
+
+  render(context, { ghost = false, valid = true, interpolation = 1 } = {}) {
+    const blend = ghost ? 1 : Math.max(0, Math.min(interpolation, 1));
+    const x = this.previousX + (this.x - this.previousX) * blend;
+    const y = this.previousY + (this.y - this.previousY) * blend;
+    const angleDelta = Math.atan2(
+      Math.sin(this.angle - this.previousAngle),
+      Math.cos(this.angle - this.previousAngle),
+    );
+    const angle = this.previousAngle + angleDelta * blend;
+
     context.save();
-    context.translate(this.x, this.y);
-    context.rotate(this.angle);
+    context.translate(x, y);
+    context.rotate(angle);
     context.globalAlpha = ghost ? 0.62 : 1;
 
     const halfWidth = this.width / 2;

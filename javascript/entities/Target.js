@@ -87,14 +87,17 @@ export class Target {
     context.arc(0, 0, this.radius * 0.72 * pulse, 0, Math.PI * 2);
     context.fill();
 
-    if (activated && this.activationTime < 0.9) {
-      const progress = this.activationTime / 0.9;
-      context.globalAlpha = 1 - progress;
-      context.strokeStyle = color;
-      context.lineWidth = Math.max(1, this.radius * 0.12);
-      context.beginPath();
-      context.arc(0, 0, this.radius * (1 + progress * 3.2), 0, Math.PI * 2);
-      context.stroke();
+    if (activated) {
+      for (let ring = 0; ring < 2; ring += 1) {
+        const progress = (this.activationTime - ring * 0.16) / 0.9;
+        if (progress < 0 || progress >= 1) continue;
+        context.globalAlpha = 1 - progress;
+        context.strokeStyle = color;
+        context.lineWidth = Math.max(1, this.radius * 0.12 * (1 - progress * 0.6));
+        context.beginPath();
+        context.arc(0, 0, this.radius * (1 + progress * 3.2), 0, Math.PI * 2);
+        context.stroke();
+      }
     }
 
     context.globalAlpha = 0.9;

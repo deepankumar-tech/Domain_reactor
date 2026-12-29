@@ -74,6 +74,22 @@
         </div>
       </dialog>
 
+      <dialog class="panel-dialog victory-dialog" id="victory-dialog" aria-labelledby="victory-title" aria-describedby="victory-copy">
+        <div class="panel-dialog__inner victory-dialog__inner">
+          <div class="victory-emblem" aria-hidden="true">✓</div>
+          <p class="panel-eyebrow">LEVEL 1 COMPLETE</p>
+          <h2 class="panel-title" id="victory-title">TARGET REACHED</h2>
+          <p class="panel-copy" id="victory-copy">Your domino chain powered up the reactor. Ready for another run?</p>
+          <div class="victory-actions">
+            <button class="menu-button menu-button--play" id="next-level-button" type="button">NEXT LEVEL</button>
+            <button class="menu-button menu-button--secondary" id="replay-level-button" type="button">REPLAY LEVEL 1</button>
+          </div>
+          <p class="victory-next-message" id="next-level-message" role="status" aria-live="polite" hidden>
+            Level 2 is coming soon. Replay Level 1 to try the chain again.
+          </p>
+        </div>
+      </dialog>
+
       <template id="instructions-template">
         <p class="panel-eyebrow">GETTING STARTED</p>
         <h2 class="panel-title" id="panel-title">Instructions</h2>

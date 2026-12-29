@@ -319,6 +319,7 @@ export class GameScene extends Scene {
     this.dragging = null;
     this.placementFeedback = "";
     this.onPlacementStatusChange = null;
+    this.onLevelComplete = null;
     this.handlePointerDown = this.onPointerDown.bind(this);
     this.handlePointerMove = this.onPointerMove.bind(this);
     this.handlePointerUp = this.onPointerUp.bind(this);
@@ -348,7 +349,7 @@ export class GameScene extends Scene {
 
   update(deltaTime) {
     this.elapsedTime += deltaTime;
-    this.physics.step(deltaTime);
+    if (!this.target.activated) this.physics.step(deltaTime);
     this.target.update(deltaTime);
 
     if (
@@ -359,6 +360,7 @@ export class GameScene extends Scene {
       && this.target.activate()
     ) {
       this.setPlacementStatus("Target activated! Chain reaction complete.");
+      this.onLevelComplete?.();
     }
   }
 
@@ -448,7 +450,7 @@ export class GameScene extends Scene {
   }
 
   onPointerDown(event) {
-    if (!this.game.running || !event.isPrimary) return;
+    if (!this.game.running || this.target.activated || !event.isPrimary) return;
     if (event.button === 2) {
       event.preventDefault();
       this.cancelInteractions("Placement cancelled.");
@@ -485,7 +487,7 @@ export class GameScene extends Scene {
   }
 
   onPointerMove(event) {
-    if (!this.game.running) return;
+    if (!this.game.running || this.target.activated) return;
     const point = this.getCanvasPoint(event);
     if (!point) return;
 
@@ -665,7 +667,7 @@ export class GameScene extends Scene {
   }
 
   togglePlacementMode() {
-    if (!this.game.running) return;
+    if (!this.game.running || this.target.activated) return;
     if (this.placementMode) {
       this.cancelInteractions("Placement cancelled.");
       return;
@@ -710,7 +712,7 @@ export class GameScene extends Scene {
   }
 
   onKeyDown(event) {
-    if (!this.game.running || event.repeat) return;
+    if (!this.game.running || this.target.activated || event.repeat) return;
 
     if (event.key === "Escape" && (this.placementMode || this.dragging || this.pendingDrag)) {
       event.preventDefault();

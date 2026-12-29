@@ -20,8 +20,12 @@ const placementToolbar = document.querySelector("#placement-toolbar");
 const placementTool = document.querySelector("#placement-tool");
 const placementStatus = document.querySelector("#placement-status");
 const dialog = document.querySelector("#menu-dialog");
+const victoryDialog = document.querySelector("#victory-dialog");
 const dialogCloseButton = document.querySelector("#dialog-close");
 const panelContent = document.querySelector("#panel-content");
+const nextLevelButton = document.querySelector("#next-level-button");
+const replayLevelButton = document.querySelector("#replay-level-button");
+const nextLevelMessage = document.querySelector("#next-level-message");
 const panelButtons = document.querySelectorAll("[data-panel]");
 
 if (
@@ -32,10 +36,14 @@ if (
   !(placementTool instanceof HTMLButtonElement) ||
   !(placementStatus instanceof HTMLElement) ||
   !(dialog instanceof HTMLDialogElement) ||
+  !(victoryDialog instanceof HTMLDialogElement) ||
   !(dialogCloseButton instanceof HTMLButtonElement) ||
+  !(nextLevelButton instanceof HTMLButtonElement) ||
+  !(replayLevelButton instanceof HTMLButtonElement) ||
+  !(nextLevelMessage instanceof HTMLElement) ||
   !(panelContent instanceof HTMLElement)
 ) {
-  throw new Error("The main menu is missing a required element.");
+  throw new Error("The game interface is missing a required element.");
 }
 
 gameScene.onPlacementStatusChange = ({ active, message }) => {
@@ -44,7 +52,21 @@ gameScene.onPlacementStatusChange = ({ active, message }) => {
 };
 gameScene.setPlacementStatus(defaultPlacementStatus);
 
+function resetVictoryState() {
+  nextLevelButton.disabled = false;
+  nextLevelButton.textContent = "NEXT LEVEL";
+  nextLevelMessage.hidden = true;
+}
+
+gameScene.onLevelComplete = () => {
+  resetVictoryState();
+  if (dialog.open) dialog.close();
+  placementToolbar.hidden = true;
+  if (!victoryDialog.open) victoryDialog.showModal();
+};
+
 function showMenu() {
+  if (victoryDialog.open) victoryDialog.close();
   gameScene.cancelInteractions(defaultPlacementStatus);
   game.stop();
   game.audio.stopAll();
@@ -57,7 +79,9 @@ function showMenu() {
 
 function startGame() {
   if (dialog.open) dialog.close();
-  gameScene.cancelInteractions(defaultPlacementStatus);
+  if (victoryDialog.open) victoryDialog.close();
+  resetVictoryState();
+  gameScene.resetWorld();
   menu.hidden = true;
   menuReturnButton.hidden = false;
   placementToolbar.hidden = false;
@@ -98,6 +122,19 @@ playButton.addEventListener("click", startGame);
 menuReturnButton.addEventListener("click", showMenu);
 placementTool.addEventListener("click", () => gameScene.togglePlacementMode());
 dialogCloseButton.addEventListener("click", () => dialog.close());
+nextLevelButton.addEventListener("click", () => {
+  nextLevelButton.disabled = true;
+  nextLevelButton.textContent = "LEVEL 2 COMING SOON";
+  nextLevelMessage.hidden = false;
+  replayLevelButton.focus();
+});
+replayLevelButton.addEventListener("click", () => {
+  victoryDialog.close();
+  resetVictoryState();
+  gameScene.resetWorld();
+  placementToolbar.hidden = false;
+  placementTool.focus();
+});
 panelButtons.forEach((button) => {
   button.addEventListener("click", () => openPanel(button.dataset.panel));
 });
@@ -106,8 +143,12 @@ dialog.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
 });
 
+victoryDialog.addEventListener("click", (event) => {
+  if (event.target === victoryDialog) victoryDialog.close();
+});
+
 window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !dialog.open && menu.hidden) {
+  if (event.key === "Escape" && !dialog.open && !victoryDialog.open && menu.hidden) {
     event.preventDefault();
     showMenu();
   }

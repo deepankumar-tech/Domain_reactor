@@ -11,6 +11,21 @@ function project(vertices, axis) {
   return { minimum, maximum };
 }
 
+function getSupportFeature(vertices, axis, supportProjection) {
+  return vertices.filter(
+    (vertex) => Math.abs(
+      vertex.x * axis.x + vertex.y * axis.y - supportProjection,
+    ) < 1e-5,
+  );
+}
+
+function averageProjection(vertices, axis) {
+  return vertices.reduce(
+    (sum, vertex) => sum + vertex.x * axis.x + vertex.y * axis.y,
+    0,
+  ) / vertices.length;
+}
+
 function getCollision(first, second) {
   const firstVertices = first.getVertices();
   const secondVertices = second.getVertices();
@@ -51,16 +66,19 @@ function getContactPoint(first, second, normal) {
   const tangent = { x: -normal.y, y: normal.x };
   const firstNormal = project(firstVertices, normal);
   const secondNormal = project(secondVertices, normal);
-  const firstTangent = project(firstVertices, tangent);
-  const secondTangent = project(secondVertices, tangent);
+  const firstFeature = getSupportFeature(firstVertices, normal, firstNormal.maximum);
+  const secondFeature = getSupportFeature(secondVertices, normal, secondNormal.minimum);
+  const firstTangent = project(firstFeature, tangent);
+  const secondTangent = project(secondFeature, tangent);
   const tangentMinimum = Math.max(firstTangent.minimum, secondTangent.minimum);
   const tangentMaximum = Math.min(firstTangent.maximum, secondTangent.maximum);
+  const tangentPosition = tangentMinimum <= tangentMaximum
+    ? (tangentMinimum + tangentMaximum) / 2
+    : (
+      averageProjection(firstFeature, tangent)
+      + averageProjection(secondFeature, tangent)
+    ) / 2;
   const normalPosition = (firstNormal.maximum + secondNormal.minimum) / 2;
-  const firstAxes = first.getAxes();
-  const topX = -firstAxes[1].x;
-  const topY = -firstAxes[1].y;
-  const topTangent = topX * tangent.x + topY * tangent.y;
-  const tangentPosition = topTangent < 0 ? tangentMinimum : tangentMaximum;
 
   return {
     x: normal.x * normalPosition + tangent.x * tangentPosition,
@@ -84,6 +102,11 @@ function applyImpulse(body, impulseX, impulseY, offsetX, offsetY) {
 function clamp(value, minimum, maximum) {
   return Math.max(minimum, Math.min(maximum, value));
 }
+
+const POSITIONAL_SLOP = 0.01;
+const POSITIONAL_CORRECTION = 0.8;
+const MAX_ACCUMULATED_TIME = 0.12;
+const MIN_RESTITUTION_SPEED = 20;
 
 export class PhysicsSystem {
   constructor(gravity) {
@@ -143,7 +166,11 @@ export class PhysicsSystem {
   }
 
   step(deltaTime) {
-    this.accumulator = Math.min(this.accumulator + deltaTime, 0.12);
+    if (!Number.isFinite(deltaTime) || deltaTime <= 0) return;
+    this.accumulator = Math.min(
+      this.accumulator + deltaTime,
+      MAX_ACCUMULATED_TIME,
+    );
     while (this.accumulator >= this.fixedStep) {
       this.simulate(this.fixedStep);
       this.accumulator -= this.fixedStep;
@@ -218,8 +245,10 @@ export class PhysicsSystem {
       + firstCross ** 2 * first.inverseInertia
       + secondCross ** 2 * second.inverseInertia;
 
-    if (normalVelocity < 0) {
-      const restitution = Math.min(first.restitution, second.restitution);
+    if (normalVelocity < 0 && normalMass > 0) {
+      const restitution = -normalVelocity > MIN_RESTITUTION_SPEED
+        ? Math.min(first.restitution, second.restitution)
+        : 0;
       const impulseMagnitude = -(1 + restitution) * normalVelocity / normalMass;
       const impulseX = normal.x * impulseMagnitude;
       const impulseY = normal.y * impulseMagnitude;
@@ -258,7 +287,10 @@ export class PhysicsSystem {
     }
 
     const inverseMass = first.inverseMass + second.inverseMass;
-    const correctionMagnitude = (Math.max(overlap - 0.15, 0) * 0.55) / inverseMass;
+    if (inverseMass <= 0) return;
+    const correctionMagnitude = (
+      Math.max(overlap - POSITIONAL_SLOP, 0) * POSITIONAL_CORRECTION
+    ) / inverseMass;
     const correctionX = normal.x * correctionMagnitude;
     const correctionY = normal.y * correctionMagnitude;
     first.x -= correctionX * first.inverseMass;
@@ -270,9 +302,9 @@ export class PhysicsSystem {
   resolveSurfaces() {
     for (const body of this.bodies) {
       if (body.isDragging) continue;
-      const vertices = body.getVertices();
 
       for (const surface of this.surfaces) {
+        const vertices = body.getVertices();
         if (vertices.every((vertex) => vertex.y > surface.y)) continue;
 
         let penetration = 0;
@@ -299,7 +331,7 @@ export class PhysicsSystem {
         const contactX = contacts.reduce((sum, point) => sum + point.x, 0) / contacts.length;
         const offsetX = contactX - body.x;
         const offsetY = surface.y - body.y;
-        body.y -= penetration * 0.72;
+        body.y -= Math.max(penetration - POSITIONAL_SLOP, 0) * POSITIONAL_CORRECTION;
 
         const velocity = pointVelocity(body, offsetX, offsetY);
         const normalVelocity = -velocity.y;
@@ -307,7 +339,10 @@ export class PhysicsSystem {
 
         if (normalVelocity < 0) {
           const normalMass = body.inverseMass + offsetX ** 2 * body.inverseInertia;
-          normalImpulse = -(1 + surface.restitution) * normalVelocity / normalMass;
+          const restitution = -normalVelocity > MIN_RESTITUTION_SPEED
+            ? surface.restitution
+            : 0;
+          normalImpulse = -(1 + restitution) * normalVelocity / normalMass;
           applyImpulse(body, 0, -normalImpulse, offsetX, offsetY);
 
           const contactVelocity = pointVelocity(body, offsetX, offsetY);

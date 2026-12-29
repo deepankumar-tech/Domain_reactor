@@ -108,6 +108,28 @@
           <p class="panel-eyebrow" id="victory-level">LEVEL 1 COMPLETE</p>
           <h2 class="panel-title" id="victory-title">TARGET REACHED</h2>
           <p class="panel-copy" id="victory-copy">Your domino chain powered up the reactor. Ready for another run?</p>
+          <div class="score-breakdown" id="victory-score-breakdown" role="group" aria-label="Final score breakdown">
+            <div class="score-breakdown__row">
+              <span>Dominoes toppled<small id="score-domino-count">0 × 10</small></span>
+              <strong id="score-domino-points">+0</strong>
+            </div>
+            <div class="score-breakdown__row">
+              <span>Chain bonus<small>5 points per extra domino</small></span>
+              <strong id="score-chain-bonus">+0</strong>
+            </div>
+            <div class="score-breakdown__row">
+              <span>Reactor activation<small>Successful target activation</small></span>
+              <strong id="score-target-bonus">+100</strong>
+            </div>
+            <div class="score-breakdown__row">
+              <span>Time bonus<small id="score-speed-label">0s remaining × 5</small></span>
+              <strong id="score-speed-bonus">+0</strong>
+            </div>
+            <div class="score-breakdown__total">
+              <span>FINAL SCORE</span>
+              <strong id="victory-final-score">0000</strong>
+            </div>
+          </div>
           <div class="victory-actions">
             <button class="menu-button menu-button--play" id="next-level-button" type="button">NEXT LEVEL</button>
             <button class="menu-button menu-button--secondary" id="replay-level-button" type="button">REPLAY LEVEL 1</button>
@@ -124,6 +146,7 @@
           <p class="panel-eyebrow">TIME EXPIRED</p>
           <h2 class="panel-title" id="failure-title">TIME'S UP</h2>
           <p class="panel-copy" id="failure-copy">The reactor wasn't activated in time. Retry the level to try a new chain.</p>
+          <div class="run-score"><span>RUN SCORE</span><strong id="failure-final-score">0000</strong></div>
           <div class="victory-actions">
             <button class="menu-button menu-button--play" id="retry-level-button" type="button">RETRY LEVEL</button>
             <button class="menu-button menu-button--secondary" id="failure-menu-button" type="button">MAIN MENU</button>
@@ -134,7 +157,7 @@
       <template id="instructions-template">
         <p class="panel-eyebrow">GETTING STARTED</p>
         <h2 class="panel-title" id="panel-title">Instructions</h2>
-        <p class="panel-copy">Each level has a countdown. Reach the target before time runs out, or retry the level. Earn 10 points for each domino toppled and 100 for activating the target; score is tracked per level. Level 1 teaches placement in an open room; Level 2 adds a shifting relay platform and a timing challenge.</p>
+        <p class="panel-copy">Each level has a countdown. Reach the target before time runs out, or retry the level. Earn 10 points per toppled domino, 5 chain-bonus points for each additional domino in a successful chain, 100 points for activating the target, and 5 points per whole second remaining. Scores are tracked per level. Level 1 teaches placement in an open room; Level 2 adds a shifting relay platform and a timing challenge.</p>
         <div class="info-card">
           <span class="info-card__index">01</span>
           <div><h3>Place and experiment</h3><p>Select Add Domino and place tiles on a clear floor or platform. Leave roughly one tile-width between neighbors. Green previews are valid; red previews are blocked.</p></div>

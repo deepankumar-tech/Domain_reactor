@@ -41,6 +41,14 @@ const nextLevelMessage = document.querySelector("#next-level-message");
 const victoryLevel = document.querySelector("#victory-level");
 const victoryTitle = document.querySelector("#victory-title");
 const victoryCopy = document.querySelector("#victory-copy");
+const victoryDominoCount = document.querySelector("#score-domino-count");
+const victoryDominoPoints = document.querySelector("#score-domino-points");
+const victoryChainBonus = document.querySelector("#score-chain-bonus");
+const victoryTargetBonus = document.querySelector("#score-target-bonus");
+const victorySpeedLabel = document.querySelector("#score-speed-label");
+const victorySpeedBonus = document.querySelector("#score-speed-bonus");
+const victoryFinalScore = document.querySelector("#victory-final-score");
+const failureFinalScore = document.querySelector("#failure-final-score");
 const panelButtons = document.querySelectorAll("[data-panel]");
 
 if (
@@ -71,6 +79,14 @@ if (
   !(victoryLevel instanceof HTMLElement) ||
   !(victoryTitle instanceof HTMLElement) ||
   !(victoryCopy instanceof HTMLElement) ||
+  !(victoryDominoCount instanceof HTMLElement) ||
+  !(victoryDominoPoints instanceof HTMLElement) ||
+  !(victoryChainBonus instanceof HTMLElement) ||
+  !(victoryTargetBonus instanceof HTMLElement) ||
+  !(victorySpeedLabel instanceof HTMLElement) ||
+  !(victorySpeedBonus instanceof HTMLElement) ||
+  !(victoryFinalScore instanceof HTMLElement) ||
+  !(failureFinalScore instanceof HTMLElement) ||
   !(panelContent instanceof HTMLElement)
 ) {
   throw new Error("The game interface is missing a required element.");
@@ -145,8 +161,24 @@ function resetVictoryState() {
   nextLevelMessage.hidden = true;
 }
 
+function formatScore(score) {
+  return String(score).padStart(4, "0");
+}
+
+function updateVictoryScore() {
+  const breakdown = gameScene.getScoreBreakdown();
+  victoryDominoCount.textContent = `${breakdown.toppledDominoCount} × 10`;
+  victoryDominoPoints.textContent = `+${breakdown.dominoPoints}`;
+  victoryChainBonus.textContent = `+${breakdown.chainBonus}`;
+  victoryTargetBonus.textContent = `+${breakdown.targetBonus}`;
+  victorySpeedLabel.textContent = `${breakdown.remainingSeconds}s remaining × 5`;
+  victorySpeedBonus.textContent = `+${breakdown.speedBonus}`;
+  victoryFinalScore.textContent = formatScore(breakdown.total);
+}
+
 gameScene.onLevelComplete = () => {
   resetVictoryState();
+  updateVictoryScore();
   if (dialog.open) dialog.close();
   placementToolbar.hidden = true;
   gameHud.hidden = false;
@@ -155,6 +187,7 @@ gameScene.onLevelComplete = () => {
 gameScene.onLevelFailed = () => {
   placementToolbar.hidden = true;
   gameHud.hidden = false;
+  failureFinalScore.textContent = formatScore(gameScene.score);
   retryLevelButton.textContent = `RETRY LEVEL ${gameScene.currentLevel}`;
   if (dialog.open) dialog.close();
   if (victoryDialog.open) victoryDialog.close();

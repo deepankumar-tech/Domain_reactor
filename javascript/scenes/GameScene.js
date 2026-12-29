@@ -16,6 +16,10 @@ const LEVEL_ONE_STARTER_COUNT = 3;
 const LEVEL_ONE_TARGET_SPACES = 6;
 const LEVEL_TWO_STARTER_COUNT = 3;
 const LEVEL_TIME_LIMITS = Object.freeze({ 1: 90, 2: 120 });
+const POINTS_PER_TOPPLE = 10;
+const POINTS_PER_CHAIN_LINK = 5;
+const POINTS_PER_SECOND_REMAINING = 5;
+const TARGET_ACTIVATION_POINTS = 100;
 
 function fillPolygon(context, points, fill, stroke, lineWidth = 1) {
   context.beginPath();
@@ -317,6 +321,10 @@ export class GameScene extends Scene {
     this.timeRemaining = LEVEL_TIME_LIMITS[1];
     this.lastCountdownSecond = null;
     this.score = 0;
+    this.toppledDominoCount = 0;
+    this.chainBonus = 0;
+    this.targetBonus = 0;
+    this.speedBonus = 0;
     this.gameStatus = "READY";
     this.levelFailed = false;
     this.levelComplete = false;
@@ -403,7 +411,10 @@ export class GameScene extends Scene {
       && this.target.activate()
     ) {
       this.levelComplete = true;
-      this.score += 100;
+      this.chainBonus = Math.max(0, this.toppledDominoCount - 1) * POINTS_PER_CHAIN_LINK;
+      this.targetBonus = TARGET_ACTIVATION_POINTS;
+      this.speedBonus = this.getRemainingWholeSeconds() * POINTS_PER_SECOND_REMAINING;
+      this.score += this.chainBonus + this.targetBonus + this.speedBonus;
       this.setGameStatus("COMPLETE");
       this.spawnParticles(
         this.target.x,
@@ -425,6 +436,25 @@ export class GameScene extends Scene {
       dominoLimit: MAX_DOMINOES,
       status: this.gameStatus,
     });
+  }
+
+  getScoreBreakdown() {
+    return {
+      toppledDominoCount: this.toppledDominoCount,
+      dominoPoints: this.toppledDominoCount * POINTS_PER_TOPPLE,
+      chainBonus: this.chainBonus,
+      targetBonus: this.targetBonus,
+      remainingSeconds: this.getRemainingWholeSeconds(),
+      speedBonus: this.speedBonus,
+      total: this.score,
+    };
+  }
+
+  getRemainingWholeSeconds() {
+    return Math.floor(Math.max(
+      0,
+      Math.min(this.timeRemaining, LEVEL_TIME_LIMITS[this.currentLevel]),
+    ));
   }
 
   setGameStatus(status) {
@@ -456,6 +486,10 @@ export class GameScene extends Scene {
     const preserveResults = wasComplete || this.levelFailed;
     if (!preserveResults) {
       this.score = 0;
+      this.toppledDominoCount = 0;
+      this.chainBonus = 0;
+      this.targetBonus = 0;
+      this.speedBonus = 0;
       this.gameStatus = "READY";
     }
     const width = this.width;
@@ -619,6 +653,10 @@ export class GameScene extends Scene {
     this.timeRemaining = LEVEL_TIME_LIMITS[level];
     this.lastCountdownSecond = null;
     this.score = 0;
+    this.toppledDominoCount = 0;
+    this.chainBonus = 0;
+    this.targetBonus = 0;
+    this.speedBonus = 0;
     this.gameStatus = "READY";
     this.levelFailed = false;
     this.levelComplete = false;
@@ -956,7 +994,8 @@ export class GameScene extends Scene {
   startTopple(domino, direction, impulse) {
     if (!domino || domino.hasToppled || domino.isDragging) return;
     domino.hasToppled = true;
-    this.score += 10;
+    this.toppledDominoCount += 1;
+    this.score += POINTS_PER_TOPPLE;
     this.gameStatus = "CHAIN ACTIVE";
     this.notifyHud();
     this.spawnParticles(

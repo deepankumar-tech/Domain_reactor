@@ -39,7 +39,7 @@
               <span class="button-arrow" aria-hidden="true">↗</span>
             </button>
             <div class="secondary-actions">
-              <button class="menu-button menu-button--secondary" type="button" data-panel="instructions">Instructions</button>
+              <button class="menu-button menu-button--secondary" type="button" data-panel="instructions">Tutorial</button>
               <button class="menu-button menu-button--secondary" type="button" data-panel="settings">Settings</button>
               <button class="menu-button menu-button--secondary" type="button" data-panel="about">About</button>
             </div>
@@ -194,17 +194,35 @@
       </dialog>
 
       <template id="instructions-template">
-        <p class="panel-eyebrow">GETTING STARTED</p>
-        <h2 class="panel-title" id="panel-title">Instructions</h2>
-        <p class="panel-copy">Each level has a countdown. Reach the target before time runs out, or retry the level. Press Escape or Pause to stop the timer and physics; press Escape again or Resume to continue. Earn 10 points per toppled domino, 5 chain-bonus points for each additional domino in a successful chain, 100 points for activating the target, and 5 points per whole second remaining. Scores are tracked per level. Level 1 teaches placement in an open room; Level 2 adds a shifting relay platform and a timing challenge.</p>
-        <div class="info-card">
-          <span class="info-card__index">01</span>
-          <div><h3>Place and experiment</h3><p>Select Add Domino and place tiles on a clear floor or platform. Leave roughly one tile-width between neighbors. Green previews are valid; red previews are blocked.</p></div>
+        <p class="panel-eyebrow">FIELD GUIDE / 01</p>
+        <h2 class="panel-title" id="panel-title">How to play</h2>
+        <p class="panel-copy">Build a route from the starter dominoes to the glowing reactor target. Place carefully, launch the chain, and activate the target before the countdown expires.</p>
+        <div class="tutorial-steps">
+          <article class="tutorial-step">
+            <div class="tutorial-step__heading"><span>01</span><h3>Place dominoes</h3></div>
+            <p>Select <strong>Add Domino</strong>, then click a clear floor or platform to place a tile. The preview turns green when the spot is valid and red when blocked. Drag an existing tile to reposition it; leave about one tile-width between neighbors.</p>
+          </article>
+          <article class="tutorial-step">
+            <div class="tutorial-step__heading"><span>02</span><h3>Start the chain</h3></div>
+            <p>Click the first starter domino or press <kbd>Space</kbd>. Each collision can topple the next domino, so extend a connected row toward the target. A successful chain earns a bonus for each additional domino it topples.</p>
+          </article>
+          <article class="tutorial-step">
+            <div class="tutorial-step__heading"><span>03</span><h3>Activate the target</h3></div>
+            <p>Guide a toppled domino into the glowing target. Reaching it completes the level and awards activation points; finish with more time left to earn a larger speed bonus.</p>
+          </article>
         </div>
-        <div class="info-card">
-          <span class="info-card__index">02</span>
-          <div><h3>Reach the target</h3><p>Extend the starter row toward the target. Click its first domino or press Space to test the chain. In Level 2, wait for the moving platform to approach the destination before starting.</p></div>
-        </div>
+        <section class="tutorial-controls" aria-labelledby="tutorial-controls-title">
+          <h3 id="tutorial-controls-title">Keyboard and mouse controls</h3>
+          <div class="tutorial-controls__grid">
+            <div><kbd>Space</kbd><span>Start the starter chain</span></div>
+            <div><kbd>Esc</kbd><span>Cancel placement, or pause/resume</span></div>
+            <div><kbd>R</kbd><span>Restart the current level</span></div>
+            <div><kbd>Left click</kbd><span>Place a tile or topple a clicked domino</span></div>
+            <div><kbd>Drag</kbd><span>Move a placed domino to a clear spot</span></div>
+            <div><kbd>Right click</kbd><span>Cancel domino placement</span></div>
+          </div>
+        </section>
+        <p class="tutorial-tip"><strong>Level 2:</strong> The relay platform moves. Wait until it nears the destination before starting your chain.</p>
       </template>
 
       <template id="settings-template">

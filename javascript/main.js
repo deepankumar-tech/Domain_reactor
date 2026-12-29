@@ -318,6 +318,7 @@ function openPanel(name) {
     throw new Error(`The "${name}" panel template was not found.`);
   }
 
+  dialog.classList.toggle("tutorial-dialog", name === "instructions");
   panelContent.replaceChildren(template.content.cloneNode(true));
   dialog.showModal();
 

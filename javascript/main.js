@@ -9,6 +9,88 @@ if (!(canvas instanceof HTMLCanvasElement)) {
 
 const game = new Game(canvas);
 game.scenes.change(new GameScene());
-game.start();
+
+const menu = document.querySelector("#main-menu");
+const playButton = document.querySelector("#play-button");
+const menuReturnButton = document.querySelector("#menu-return");
+const dialog = document.querySelector("#menu-dialog");
+const dialogCloseButton = document.querySelector("#dialog-close");
+const panelContent = document.querySelector("#panel-content");
+const panelButtons = document.querySelectorAll("[data-panel]");
+
+if (
+  !(menu instanceof HTMLElement) ||
+  !(playButton instanceof HTMLButtonElement) ||
+  !(menuReturnButton instanceof HTMLButtonElement) ||
+  !(dialog instanceof HTMLDialogElement) ||
+  !(dialogCloseButton instanceof HTMLButtonElement) ||
+  !(panelContent instanceof HTMLElement)
+) {
+  throw new Error("The main menu is missing a required element.");
+}
+
+function showMenu() {
+  game.stop();
+  game.audio.stopAll();
+  document.body.classList.remove("is-playing");
+  menu.hidden = false;
+  menuReturnButton.hidden = true;
+  playButton.focus();
+}
+
+function startGame() {
+  if (dialog.open) dialog.close();
+  menu.hidden = true;
+  menuReturnButton.hidden = false;
+  document.body.classList.add("is-playing");
+  game.start();
+  menuReturnButton.focus();
+}
+
+function openPanel(name) {
+  const template = document.querySelector(`#${name}-template`);
+  if (!(template instanceof HTMLTemplateElement)) {
+    throw new Error(`The "${name}" panel template was not found.`);
+  }
+
+  panelContent.replaceChildren(template.content.cloneNode(true));
+  dialog.showModal();
+
+  const soundToggle = panelContent.querySelector("#sound-toggle");
+  if (soundToggle instanceof HTMLInputElement) {
+    soundToggle.checked = !game.audio.muted;
+    soundToggle.addEventListener("change", () => {
+      game.audio.muted = !soundToggle.checked;
+    });
+  }
+
+  const motionToggle = panelContent.querySelector("#motion-toggle");
+  if (motionToggle instanceof HTMLInputElement) {
+    motionToggle.checked = !document.body.classList.contains("reduced-motion");
+    motionToggle.addEventListener("change", () => {
+      document.body.classList.toggle("reduced-motion", !motionToggle.checked);
+    });
+  }
+
+  dialogCloseButton.focus();
+}
+
+playButton.addEventListener("click", startGame);
+menuReturnButton.addEventListener("click", showMenu);
+dialogCloseButton.addEventListener("click", () => dialog.close());
+panelButtons.forEach((button) => {
+  button.addEventListener("click", () => openPanel(button.dataset.panel));
+});
+
+dialog.addEventListener("click", (event) => {
+  if (event.target === dialog) dialog.close();
+});
+
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !dialog.open && menu.hidden) {
+    event.preventDefault();
+    showMenu();
+  }
+});
 
 window.addEventListener("pagehide", () => game.destroy(), { once: true });

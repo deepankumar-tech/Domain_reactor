@@ -3,15 +3,102 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101820">
+    <meta name="theme-color" content="#080d16">
+    <meta name="description" content="Enter the Domain Reactor.">
     <title>Domain Reactor</title>
     <link rel="stylesheet" href="./css/main.css">
   </head>
   <body>
     <main class="game-shell">
-      <h1 class="game-title">Domain Reactor</h1>
       <canvas id="game-canvas" aria-label="Game area"></canvas>
-      <p class="game-hint">Game starter screen</p>
+      <div class="space-backdrop" aria-hidden="true">
+        <div class="space-backdrop__stars"></div>
+        <div class="space-backdrop__orbit space-backdrop__orbit--outer"></div>
+        <div class="space-backdrop__orbit space-backdrop__orbit--inner"></div>
+        <div class="space-backdrop__reactor"></div>
+      </div>
+
+      <section class="main-menu" id="main-menu" aria-labelledby="game-title">
+        <header class="topbar">
+          <a class="wordmark" href="./" aria-label="Domain Reactor home">
+            <span class="wordmark__icon" aria-hidden="true">D</span>
+            <span>DOMAIN<span class="wordmark__accent">/</span>REACTOR</span>
+          </a>
+          <span class="build-label"><span class="status-dot"></span> SYSTEM ONLINE</span>
+        </header>
+
+        <div class="menu-content">
+          <p class="eyebrow"><span class="eyebrow__line"></span> THE FRONTIER AWAITS</p>
+          <h1 class="game-title" id="game-title">DOMAIN<br><span>REACTOR</span></h1>
+          <p class="game-subtitle">A new world is waiting to be powered.</p>
+
+          <nav class="menu-actions" aria-label="Main menu">
+            <button class="menu-button menu-button--play" id="play-button" type="button">
+              <span class="play-icon" aria-hidden="true"></span>
+              <span>Begin your journey</span>
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+            <div class="secondary-actions">
+              <button class="menu-button menu-button--secondary" type="button" data-panel="instructions">Instructions</button>
+              <button class="menu-button menu-button--secondary" type="button" data-panel="settings">Settings</button>
+              <button class="menu-button menu-button--secondary" type="button" data-panel="about">About</button>
+            </div>
+          </nav>
+          <p class="menu-note"><span class="menu-note__mark">DR</span> YOUR NEXT ADVENTURE STARTS HERE</p>
+        </div>
+
+        <footer class="footer-bar">
+          <span>DOMAIN REACTOR <span class="footer-separator">/</span> EARLY ACCESS</span>
+          <span class="footer-version">BUILD 01.01 <span class="footer-separator">•</span> 2026</span>
+        </footer>
+      </section>
+
+      <button class="return-button" id="menu-return" type="button" hidden>
+        <span aria-hidden="true">←</span> MAIN MENU
+      </button>
+
+      <dialog class="panel-dialog" id="menu-dialog" aria-labelledby="panel-title">
+        <div class="panel-dialog__inner">
+          <button class="dialog-close" id="dialog-close" type="button" aria-label="Close panel">×</button>
+          <div id="panel-content"></div>
+        </div>
+      </dialog>
+
+      <template id="instructions-template">
+        <p class="panel-eyebrow">GETTING STARTED</p>
+        <h2 class="panel-title" id="panel-title">Instructions</h2>
+        <p class="panel-copy">The game is taking shape. This starter build opens the game scene, ready for its first gameplay systems.</p>
+        <div class="info-card">
+          <span class="info-card__index">01</span>
+          <div><h3>Launch the game</h3><p>Select “Begin your journey” to enter the game scene.</p></div>
+        </div>
+        <div class="info-card">
+          <span class="info-card__index">02</span>
+          <div><h3>Return to the menu</h3><p>Use the Main Menu button or press Escape at any time.</p></div>
+        </div>
+      </template>
+
+      <template id="settings-template">
+        <p class="panel-eyebrow">MAKE IT YOURS</p>
+        <h2 class="panel-title" id="panel-title">Settings</h2>
+        <p class="panel-copy">Adjust your experience. Your choices apply immediately.</p>
+        <label class="setting-row" for="sound-toggle">
+          <span><strong>Sound</strong><small>Allow game audio</small></span>
+          <input class="toggle-input" id="sound-toggle" type="checkbox" checked>
+        </label>
+        <label class="setting-row" for="motion-toggle">
+          <span><strong>Animated background</strong><small>Enable ambient motion effects</small></span>
+          <input class="toggle-input" id="motion-toggle" type="checkbox" checked>
+        </label>
+      </template>
+
+      <template id="about-template">
+        <p class="panel-eyebrow">THE PROJECT</p>
+        <h2 class="panel-title" id="panel-title">About</h2>
+        <p class="panel-copy">Domain Reactor is an evolving browser game built for exploration, discovery, and the worlds still to come.</p>
+        <div class="about-mark" aria-hidden="true">D<span>R</span></div>
+        <p class="about-caption">A universe under construction.<br><span>Thanks for being here from the beginning.</span></p>
+      </template>
     </main>
     <script type="module" src="./javascript/main.js"></script>
   </body>

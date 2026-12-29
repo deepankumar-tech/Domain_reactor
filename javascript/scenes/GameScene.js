@@ -1,5 +1,6 @@
 import { Scene } from "../core/Scene.js";
 import { Domino } from "../entities/Domino.js";
+import { Target } from "../entities/Target.js";
 import { PhysicsSystem } from "../systems/PhysicsSystem.js";
 
 const COLORS = {
@@ -288,6 +289,7 @@ export class GameScene extends Scene {
     this.width = 0;
     this.height = 0;
     this.physics = this.createPhysics(0);
+    this.target = new Target(0, 0, 8);
     this.rows = [];
     this.dominoWidth = 0;
     this.dominoHeight = 0;
@@ -328,6 +330,17 @@ export class GameScene extends Scene {
   update(deltaTime) {
     this.elapsedTime += deltaTime;
     this.physics.step(deltaTime);
+    this.target.update(deltaTime);
+
+    if (
+      !this.target.activated
+      && this.physics.bodies.some(
+        (domino) => domino.hasToppled && this.target.intersectsDomino(domino),
+      )
+      && this.target.activate()
+    ) {
+      this.setPlacementStatus("Target activated! Chain reaction complete.");
+    }
   }
 
   resize(width, height) {
@@ -394,6 +407,16 @@ export class GameScene extends Scene {
       height * 0.67 + centerPlatformThickness * 0.62 * 0.36,
       this.dominoHeight,
     );
+
+    const floorRow = this.rows[0];
+    const terminalDomino = floorRow[floorRow.length - 1];
+    const targetRadius = Math.max(7, Math.min(12, this.dominoWidth * 0.9));
+    const targetX = Math.min(
+      width - targetRadius - 4,
+      terminalDomino.x + this.dominoWidth * 2,
+    );
+    this.target.setPosition(targetX, floorY - targetRadius, targetRadius);
+    this.target.reset();
   }
 
   addRow(left, right, surfaceY, dominoHeight) {
@@ -607,7 +630,8 @@ export class GameScene extends Scene {
       x: snappedX,
       y: snappedY,
       surface: nearestSurface,
-      valid: this.physics.canPlace(domino, snappedX, snappedY, 0, excludedDomino),
+      valid: this.physics.canPlace(domino, snappedX, snappedY, 0, excludedDomino)
+        && !this.target.intersectsDomino(domino, snappedX, snappedY, 0),
     };
   }
 
@@ -778,6 +802,8 @@ export class GameScene extends Scene {
         valid: this.previewPose?.valid ?? false,
       });
     }
+
+    this.target.render(context);
 
     if (this.placementMode && this.previewDomino && this.previewPose) {
       this.previewDomino.render(context, {

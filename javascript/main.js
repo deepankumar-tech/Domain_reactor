@@ -16,6 +16,11 @@ game.scenes.change(gameScene);
 const menu = document.querySelector("#main-menu");
 const playButton = document.querySelector("#play-button");
 const menuReturnButton = document.querySelector("#menu-return");
+const gameHud = document.querySelector("#game-hud");
+const hudLevel = document.querySelector("#hud-level");
+const hudScore = document.querySelector("#hud-score");
+const hudDominoCount = document.querySelector("#hud-domino-count");
+const hudGameStatus = document.querySelector("#hud-game-status");
 const placementToolbar = document.querySelector("#placement-toolbar");
 const placementTool = document.querySelector("#placement-tool");
 const placementStatus = document.querySelector("#placement-status");
@@ -40,6 +45,11 @@ if (
   !(menu instanceof HTMLElement) ||
   !(playButton instanceof HTMLButtonElement) ||
   !(menuReturnButton instanceof HTMLButtonElement) ||
+  !(gameHud instanceof HTMLElement) ||
+  !(hudLevel instanceof HTMLElement) ||
+  !(hudScore instanceof HTMLElement) ||
+  !(hudDominoCount instanceof HTMLElement) ||
+  !(hudGameStatus instanceof HTMLElement) ||
   !(placementToolbar instanceof HTMLElement) ||
   !(placementTool instanceof HTMLButtonElement) ||
   !(placementStatus instanceof HTMLElement) ||
@@ -66,6 +76,12 @@ gameScene.onPlacementStatusChange = ({ active, message }) => {
   placementTool.setAttribute("aria-pressed", String(active));
   placementStatus.textContent = message;
 };
+gameScene.onHudChange = ({ level, score, dominoCount, dominoLimit, status }) => {
+  hudLevel.textContent = `LEVEL ${level}`;
+  hudScore.textContent = String(score).padStart(4, "0");
+  hudDominoCount.textContent = `${dominoCount} / ${dominoLimit}`;
+  hudGameStatus.textContent = status;
+};
 gameScene.onCountdownChange = (seconds) => {
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
@@ -82,6 +98,7 @@ gameScene.onCountdownChange = (seconds) => {
   );
 };
 gameScene.setPlacementStatus(defaultPlacementStatus);
+gameScene.notifyHud();
 gameScene.onCountdownChange(Math.ceil(gameScene.timeRemaining));
 
 function resetVictoryState() {
@@ -101,10 +118,12 @@ gameScene.onLevelComplete = () => {
   resetVictoryState();
   if (dialog.open) dialog.close();
   placementToolbar.hidden = true;
+  gameHud.hidden = false;
   if (!victoryDialog.open) victoryDialog.showModal();
 };
 gameScene.onLevelFailed = () => {
   placementToolbar.hidden = true;
+  gameHud.hidden = false;
   retryLevelButton.textContent = `RETRY LEVEL ${gameScene.currentLevel}`;
   if (dialog.open) dialog.close();
   if (victoryDialog.open) victoryDialog.close();
@@ -121,6 +140,7 @@ function showMenu() {
   document.body.classList.remove("is-playing");
   menu.hidden = false;
   menuReturnButton.hidden = true;
+  gameHud.hidden = true;
   placementToolbar.hidden = true;
   playButton.focus();
 }
@@ -133,6 +153,7 @@ function startGame() {
   resetVictoryState();
   menu.hidden = true;
   menuReturnButton.hidden = false;
+  gameHud.hidden = false;
   placementToolbar.hidden = false;
   document.body.classList.add("is-playing");
   game.start();
@@ -175,6 +196,7 @@ nextLevelButton.addEventListener("click", () => {
   if (gameScene.advanceToNextLevel()) {
     victoryDialog.close();
     resetVictoryState();
+    gameHud.hidden = false;
     placementToolbar.hidden = false;
     placementTool.focus();
     return;
@@ -191,12 +213,14 @@ replayLevelButton.addEventListener("click", () => {
   victoryDialog.close();
   resetVictoryState();
   gameScene.startLevel(gameScene.currentLevel);
+  gameHud.hidden = false;
   placementToolbar.hidden = false;
   placementTool.focus();
 });
 retryLevelButton.addEventListener("click", () => {
   failureDialog.close();
   gameScene.startLevel(gameScene.currentLevel);
+  gameHud.hidden = false;
   placementToolbar.hidden = false;
   placementTool.focus();
 });

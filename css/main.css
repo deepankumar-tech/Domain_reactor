@@ -441,6 +441,65 @@ button {
   display: none;
 }
 
+.game-hud {
+  position: absolute;
+  z-index: 3;
+  right: clamp(20px, 4vw, 48px);
+  bottom: clamp(14px, 2.2vh, 22px);
+  left: clamp(20px, 4vw, 48px);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid rgb(117 166 181 / 28%);
+  border-radius: 9px;
+  background: linear-gradient(110deg, rgb(8 17 28 / 94%), rgb(14 27 40 / 91%));
+  box-shadow: 0 12px 38px rgb(0 0 0 / 28%), inset 0 1px rgb(255 255 255 / 4%);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+
+.game-hud[hidden] {
+  display: none;
+}
+
+.game-hud__metric {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border: 1px solid rgb(117 166 181 / 13%);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 2%);
+}
+
+.game-hud__label {
+  color: #8fa3b1;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.13em;
+}
+
+.game-hud__value {
+  overflow: hidden;
+  color: #e8f4f4;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-hud__metric--status .game-hud__value {
+  color: var(--color-cyan);
+  font-size: 11px;
+}
+
 .placement-toolbar {
   position: absolute;
   z-index: 4;
@@ -458,31 +517,16 @@ button {
 }
 
 .countdown-timer {
-  display: flex;
-  min-width: 124px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 7px 10px;
-  border: 1px solid rgb(98 226 210 / 28%);
-  border-radius: 6px;
-  color: #e7f4f4;
-  background: rgb(8 14 23 / 88%);
-  box-shadow: 0 8px 26px rgb(0 0 0 / 18%);
-  font-family: var(--font-mono);
+  border-color: rgb(98 226 210 / 30%);
+  background: linear-gradient(120deg, rgb(34 87 91 / 22%), rgb(255 255 255 / 2%));
 }
 
 .countdown-timer__label {
-  color: #aebdc6;
-  font-size: 9px;
-  letter-spacing: 0.1em;
+  color: #9dc8c5;
 }
 
 .countdown-timer__value {
   color: var(--color-cyan);
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
 }
 
 .countdown-timer--urgent {
@@ -1002,6 +1046,34 @@ button {
     font-size: 8px;
   }
 
+  .game-hud {
+    right: 12px;
+    bottom: 10px;
+    left: 12px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    padding: 6px;
+  }
+
+  .game-hud__metric {
+    grid-column: span 2;
+    min-height: 42px;
+    gap: 3px;
+    padding: 6px 8px;
+  }
+
+  .game-hud__metric--status {
+    grid-column: span 4;
+  }
+
+  .game-hud__value {
+    font-size: 11px;
+  }
+
+  .game-hud__metric--status .game-hud__value {
+    font-size: 10px;
+  }
+
   .footer-bar {
     align-items: flex-end;
     gap: 12px;
@@ -1038,6 +1110,27 @@ button {
   .footer-bar {
     flex-wrap: wrap;
     font-size: 7px;
+  }
+
+  .game-hud {
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    gap: 4px;
+    padding: 5px;
+  }
+
+  .game-hud__metric {
+    min-height: 38px;
+    padding: 5px 6px;
+  }
+
+  .game-hud__label {
+    font-size: 7px;
+  }
+
+  .game-hud__value {
+    font-size: 10px;
   }
 }
 

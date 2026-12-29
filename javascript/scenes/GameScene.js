@@ -316,6 +316,8 @@ export class GameScene extends Scene {
     this.levelTime = 0;
     this.timeRemaining = LEVEL_TIME_LIMITS[1];
     this.lastCountdownSecond = null;
+    this.score = 0;
+    this.gameStatus = "READY";
     this.levelFailed = false;
     this.levelComplete = false;
     this.width = 0;
@@ -335,6 +337,7 @@ export class GameScene extends Scene {
     this.dragging = null;
     this.placementFeedback = "";
     this.onPlacementStatusChange = null;
+    this.onHudChange = null;
     this.onCountdownChange = null;
     this.onLevelFailed = null;
     this.onLevelComplete = null;
@@ -373,6 +376,7 @@ export class GameScene extends Scene {
       this.notifyCountdown();
       if (this.timeRemaining === 0) {
         this.levelFailed = true;
+        this.setGameStatus("TIME UP");
         this.cancelInteractions("Time ran out. Retry the level to try again.");
         this.onLevelFailed?.();
         return;
@@ -396,9 +400,27 @@ export class GameScene extends Scene {
       && this.target.activate()
     ) {
       this.levelComplete = true;
+      this.score += 100;
+      this.setGameStatus("COMPLETE");
       this.setPlacementStatus(`Level ${this.currentLevel} complete! Target activated.`);
       this.onLevelComplete?.();
     }
+  }
+
+  notifyHud() {
+    this.onHudChange?.({
+      level: this.currentLevel,
+      score: this.score,
+      dominoCount: this.physics.bodies.length,
+      dominoLimit: MAX_DOMINOES,
+      status: this.gameStatus,
+    });
+  }
+
+  setGameStatus(status) {
+    if (this.gameStatus === status) return;
+    this.gameStatus = status;
+    this.notifyHud();
   }
 
   notifyCountdown() {
@@ -421,6 +443,11 @@ export class GameScene extends Scene {
       : LEVEL_TWO_PLACEMENT_STATUS);
 
     const wasComplete = this.levelComplete;
+    const preserveResults = wasComplete || this.levelFailed;
+    if (!preserveResults) {
+      this.score = 0;
+      this.gameStatus = "READY";
+    }
     const width = this.width;
     const height = this.height;
     const floorY = height * 0.775;
@@ -445,6 +472,7 @@ export class GameScene extends Scene {
     this.setPlacementStatus(this.currentLevel === 1
       ? DEFAULT_PLACEMENT_STATUS
       : LEVEL_TWO_PLACEMENT_STATUS);
+    this.notifyHud();
   }
 
   buildLevelOne(floorY) {
@@ -579,6 +607,8 @@ export class GameScene extends Scene {
     this.currentLevel = level;
     this.timeRemaining = LEVEL_TIME_LIMITS[level];
     this.lastCountdownSecond = null;
+    this.score = 0;
+    this.gameStatus = "READY";
     this.levelFailed = false;
     this.levelComplete = false;
     this.notifyCountdown();
@@ -818,6 +848,8 @@ export class GameScene extends Scene {
       chainIndex: 0,
       chainLength: 1,
     }));
+    this.gameStatus = "BUILDING";
+    this.notifyHud();
     this.previewPose = null;
     this.placementFeedback = "";
     this.setPlacementStatus("Domino placed. Select another clear spot or press Esc to finish.");
@@ -835,6 +867,7 @@ export class GameScene extends Scene {
       return;
     }
     this.placementMode = true;
+    this.setGameStatus("BUILDING");
     this.previewDomino = new Domino({
       x: 0,
       y: 0,
@@ -909,6 +942,9 @@ export class GameScene extends Scene {
   startTopple(domino, direction, impulse) {
     if (!domino || domino.hasToppled || domino.isDragging) return;
     domino.hasToppled = true;
+    this.score += 10;
+    this.gameStatus = "CHAIN ACTIVE";
+    this.notifyHud();
     this.physics.applyImpulse(
       domino,
       direction * impulse,

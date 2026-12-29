@@ -10,7 +10,7 @@
   </head>
   <body>
     <main class="game-shell">
-      <canvas id="game-canvas" aria-label="Level 1 practice room. Add dominoes to reach the glowing target, then topple the starter row."></canvas>
+      <canvas id="game-canvas" aria-label="Domino puzzle room. Add tiles to reach the target and topple the starter chain."></canvas>
       <div class="space-backdrop" aria-hidden="true">
         <div class="space-backdrop__stars"></div>
         <div class="space-backdrop__orbit space-backdrop__orbit--outer"></div>
@@ -77,7 +77,7 @@
       <dialog class="panel-dialog victory-dialog" id="victory-dialog" aria-labelledby="victory-title" aria-describedby="victory-copy">
         <div class="panel-dialog__inner victory-dialog__inner">
           <div class="victory-emblem" aria-hidden="true">✓</div>
-          <p class="panel-eyebrow">LEVEL 1 COMPLETE</p>
+          <p class="panel-eyebrow" id="victory-level">LEVEL 1 COMPLETE</p>
           <h2 class="panel-title" id="victory-title">TARGET REACHED</h2>
           <p class="panel-copy" id="victory-copy">Your domino chain powered up the reactor. Ready for another run?</p>
           <div class="victory-actions">
@@ -85,7 +85,7 @@
             <button class="menu-button menu-button--secondary" id="replay-level-button" type="button">REPLAY LEVEL 1</button>
           </div>
           <p class="victory-next-message" id="next-level-message" role="status" aria-live="polite" hidden>
-            Level 2 is coming soon. Replay Level 1 to try the chain again.
+            Level 2 is ready. Replay Level 1 to try the chain again.
           </p>
         </div>
       </dialog>
@@ -93,14 +93,14 @@
       <template id="instructions-template">
         <p class="panel-eyebrow">GETTING STARTED</p>
         <h2 class="panel-title" id="panel-title">Instructions</h2>
-        <p class="panel-copy">Level 1 is an open practice room. Extend the short starter row to the glowing target.</p>
+        <p class="panel-copy">Level 1 teaches placement in an open room. Level 2 adds a shifting relay platform and a timing challenge.</p>
         <div class="info-card">
           <span class="info-card__index">01</span>
           <div><h3>Place and experiment</h3><p>Select Add Domino and place tiles on a clear floor or platform. Leave roughly one tile-width between neighbors. Green previews are valid; red previews are blocked.</p></div>
         </div>
         <div class="info-card">
           <span class="info-card__index">02</span>
-          <div><h3>Reach the target</h3><p>Extend the starter row toward the target. Click its first domino or press Space to test the chain. Drag tiles to reposition them; press R to reset the room.</p></div>
+          <div><h3>Reach the target</h3><p>Extend the starter row toward the target. Click its first domino or press Space to test the chain. In Level 2, wait for the moving platform to approach the destination before starting.</p></div>
         </div>
       </template>
 

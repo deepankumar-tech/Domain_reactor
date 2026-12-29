@@ -101,7 +101,9 @@ export class PhysicsSystem {
   }
 
   addSurface(left, right, y) {
-    this.surfaces.push({ left, right, y, friction: 0.82, restitution: 0.025 });
+    const surface = { left, right, y, friction: 0.82, restitution: 0.025 };
+    this.surfaces.push(surface);
+    return surface;
   }
 
   hitTest(x, y) {

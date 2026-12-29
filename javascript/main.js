@@ -26,6 +26,9 @@ const panelContent = document.querySelector("#panel-content");
 const nextLevelButton = document.querySelector("#next-level-button");
 const replayLevelButton = document.querySelector("#replay-level-button");
 const nextLevelMessage = document.querySelector("#next-level-message");
+const victoryLevel = document.querySelector("#victory-level");
+const victoryTitle = document.querySelector("#victory-title");
+const victoryCopy = document.querySelector("#victory-copy");
 const panelButtons = document.querySelectorAll("[data-panel]");
 
 if (
@@ -41,6 +44,9 @@ if (
   !(nextLevelButton instanceof HTMLButtonElement) ||
   !(replayLevelButton instanceof HTMLButtonElement) ||
   !(nextLevelMessage instanceof HTMLElement) ||
+  !(victoryLevel instanceof HTMLElement) ||
+  !(victoryTitle instanceof HTMLElement) ||
+  !(victoryCopy instanceof HTMLElement) ||
   !(panelContent instanceof HTMLElement)
 ) {
   throw new Error("The game interface is missing a required element.");
@@ -53,8 +59,15 @@ gameScene.onPlacementStatusChange = ({ active, message }) => {
 gameScene.setPlacementStatus(defaultPlacementStatus);
 
 function resetVictoryState() {
+  const isLevelTwo = gameScene.currentLevel === 2;
+  victoryLevel.textContent = `LEVEL ${gameScene.currentLevel} COMPLETE`;
+  victoryTitle.textContent = isLevelTwo ? "RELAY STABILIZED" : "TARGET REACHED";
+  victoryCopy.textContent = isLevelTwo
+    ? "You timed the shifting relay and powered the target. Ready for another run?"
+    : "Your domino chain powered up the reactor. Ready for another run?";
   nextLevelButton.disabled = false;
   nextLevelButton.textContent = "NEXT LEVEL";
+  replayLevelButton.textContent = `REPLAY LEVEL ${gameScene.currentLevel}`;
   nextLevelMessage.hidden = true;
 }
 
@@ -80,8 +93,8 @@ function showMenu() {
 function startGame() {
   if (dialog.open) dialog.close();
   if (victoryDialog.open) victoryDialog.close();
+  gameScene.startLevel(1);
   resetVictoryState();
-  gameScene.resetWorld();
   menu.hidden = true;
   menuReturnButton.hidden = false;
   placementToolbar.hidden = false;
@@ -123,8 +136,18 @@ menuReturnButton.addEventListener("click", showMenu);
 placementTool.addEventListener("click", () => gameScene.togglePlacementMode());
 dialogCloseButton.addEventListener("click", () => dialog.close());
 nextLevelButton.addEventListener("click", () => {
+  if (gameScene.advanceToNextLevel()) {
+    victoryDialog.close();
+    resetVictoryState();
+    placementToolbar.hidden = false;
+    placementTool.focus();
+    return;
+  }
+
   nextLevelButton.disabled = true;
-  nextLevelButton.textContent = "LEVEL 2 COMING SOON";
+  nextLevelButton.textContent = `LEVEL ${gameScene.currentLevel + 1} COMING SOON`;
+  nextLevelMessage.textContent =
+    `Level ${gameScene.currentLevel + 1} is coming soon. Replay Level ${gameScene.currentLevel} to try again.`;
   nextLevelMessage.hidden = false;
   replayLevelButton.focus();
 });

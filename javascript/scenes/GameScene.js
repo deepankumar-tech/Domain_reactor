@@ -10,8 +10,11 @@ const COLORS = {
 const MAX_DOMINOES = 120;
 const DEFAULT_PLACEMENT_STATUS =
   "Level 1: Add dominoes toward the target, then press Space to test the starter row.";
+const LEVEL_TWO_PLACEMENT_STATUS =
+  "Level 2: Add dominoes to the moving relay. Wait until it nears the target, then press Space.";
 const LEVEL_ONE_STARTER_COUNT = 3;
 const LEVEL_ONE_TARGET_SPACES = 6;
+const LEVEL_TWO_STARTER_COUNT = 3;
 
 function fillPolygon(context, points, fill, stroke, lineWidth = 1) {
   context.beginPath();
@@ -284,20 +287,24 @@ function drawFloor(context, width, height, floorY) {
   context.globalAlpha = 1;
 }
 
-function drawLevelHeader(context, width, height) {
+function drawLevelHeader(context, width, height, level) {
   const fontSize = Math.max(10, Math.min(14, width * 0.011));
   const x = width * 0.06;
   const y = height * 0.145;
+  const title = level === 1 ? "LEVEL 1 / FIRST REACTION" : "LEVEL 2 / SHIFTING RELAY";
+  const instruction = level === 1
+    ? "Extend the starter row to the target."
+    : "Wait for the moving platform to approach.";
 
   context.save();
   context.textAlign = "left";
   context.textBaseline = "top";
   context.fillStyle = "rgba(102, 229, 213, 0.94)";
   context.font = `700 ${fontSize}px "Segoe UI", sans-serif`;
-  context.fillText("LEVEL 1 / FIRST REACTION", x, y);
+  context.fillText(title, x, y);
   context.fillStyle = "rgba(213, 229, 235, 0.8)";
   context.font = `500 ${fontSize}px "Segoe UI", sans-serif`;
-  context.fillText("Extend the starter row to the target.", x, y + fontSize * 1.45);
+  context.fillText(instruction, x, y + fontSize * 1.45);
   context.restore();
 }
 
@@ -305,11 +312,15 @@ export class GameScene extends Scene {
   constructor() {
     super();
     this.elapsedTime = 0;
+    this.levelTime = 0;
     this.width = 0;
     this.height = 0;
     this.physics = this.createPhysics(0);
     this.target = new Target(0, 0, 8);
+    this.currentLevel = 1;
     this.rows = [];
+    this.platforms = [];
+    this.movingPlatforms = [];
     this.dominoWidth = 0;
     this.dominoHeight = 0;
     this.placementMode = false;
@@ -349,7 +360,11 @@ export class GameScene extends Scene {
 
   update(deltaTime) {
     this.elapsedTime += deltaTime;
-    if (!this.target.activated) this.physics.step(deltaTime);
+    if (!this.target.activated) {
+      const chainStarted = this.physics.bodies.some((domino) => domino.hasToppled);
+      if (!chainStarted) this.updateMovingPlatforms(deltaTime);
+      this.physics.step(deltaTime);
+    }
     this.target.update(deltaTime);
 
     if (
@@ -359,7 +374,7 @@ export class GameScene extends Scene {
       )
       && this.target.activate()
     ) {
-      this.setPlacementStatus("Target activated! Chain reaction complete.");
+      this.setPlacementStatus(`Level ${this.currentLevel} complete! Target activated.`);
       this.onLevelComplete?.();
     }
   }
@@ -372,73 +387,172 @@ export class GameScene extends Scene {
   }
 
   resetWorld() {
-    this.cancelInteractions(DEFAULT_PLACEMENT_STATUS);
+    this.cancelInteractions(this.currentLevel === 1
+      ? DEFAULT_PLACEMENT_STATUS
+      : LEVEL_TWO_PLACEMENT_STATUS);
 
     const width = this.width;
     const height = this.height;
     const floorY = height * 0.775;
-    const leftPlatformX = width * 0.115;
-    const leftPlatformWidth = width * 0.21;
-    const leftPlatformThickness = height * 0.021;
-    const rightPlatformX = width * 0.665;
-    const rightPlatformWidth = width * 0.2;
-    const rightPlatformThickness = height * 0.02;
-    const centerPlatformX = width * 0.385;
-    const centerPlatformWidth = width * 0.23;
-    const centerPlatformThickness = height * 0.016;
 
     this.dominoWidth = Math.max(6, Math.min(13, width * 0.012));
     this.dominoHeight = Math.max(34, Math.min(58, height * 0.078));
     this.physics = this.createPhysics(height * 2.8);
     this.rows = [];
+    this.platforms = [];
+    this.movingPlatforms = [];
+    this.levelTime = 0;
 
     this.physics.addSurface(0, width, floorY);
-    this.physics.addSurface(
-      leftPlatformX,
-      leftPlatformX + leftPlatformWidth + leftPlatformThickness * 0.62,
-      height * 0.652 + leftPlatformThickness * 0.62 * 0.36,
-    );
-    this.physics.addSurface(
-      rightPlatformX,
-      rightPlatformX + rightPlatformWidth + rightPlatformThickness * 0.62,
-      height * 0.616 + rightPlatformThickness * 0.62 * 0.36,
-    );
-    this.physics.addSurface(
-      centerPlatformX,
-      centerPlatformX + centerPlatformWidth + centerPlatformThickness * 0.62,
-      height * 0.67 + centerPlatformThickness * 0.62 * 0.36,
-    );
+    if (this.currentLevel === 1) {
+      this.buildLevelOne(floorY);
+    } else {
+      this.buildLevelTwo(floorY);
+    }
 
-    const floorRow = this.addStarterRow(floorY);
+    this.target.reset();
+    this.setPlacementStatus(this.currentLevel === 1
+      ? DEFAULT_PLACEMENT_STATUS
+      : LEVEL_TWO_PLACEMENT_STATUS);
+  }
+
+  buildLevelOne(floorY) {
+    const height = this.height;
+    this.addPlatform(this.width * 0.115, height * 0.652, this.width * 0.21, height * 0.021, "#64decf");
+    this.addPlatform(this.width * 0.665, height * 0.616, this.width * 0.2, height * 0.02, "#75bce4");
+    this.addPlatform(this.width * 0.385, height * 0.67, this.width * 0.23, height * 0.016, "#64decf");
+
+    const firstX = Math.max(this.width * 0.12, this.dominoWidth * 2.5);
+    const floorRow = this.addStarterRow(floorY, firstX, LEVEL_ONE_STARTER_COUNT);
     const terminalDomino = floorRow[floorRow.length - 1];
-    const targetRadius = Math.max(7, Math.min(12, this.dominoWidth * 0.9));
+    const targetRadius = this.getTargetRadius();
     const targetX = Math.min(
-      width - targetRadius - 4,
+      this.width - targetRadius - 4,
       terminalDomino.x + this.dominoWidth * 2 * LEVEL_ONE_TARGET_SPACES,
     );
     this.target.setPosition(targetX, floorY - targetRadius, targetRadius);
-    this.target.reset();
-    this.setPlacementStatus(DEFAULT_PLACEMENT_STATUS);
   }
 
-  addStarterRow(surfaceY) {
-    const firstX = Math.max(this.width * 0.12, this.dominoWidth * 2.5);
+  buildLevelTwo(floorY) {
+    const height = this.height;
+    const stepThickness = height * 0.016;
+    const relayThickness = height * 0.018;
+    const relaySurfaceY = floorY - this.dominoHeight * 0.9;
+    const stepSurfaceY = floorY - this.dominoHeight * 0.48;
+    const relayPlatform = this.addPlatform(
+      this.width * 0.25,
+      relaySurfaceY - relayThickness * 0.62 * 0.36,
+      this.width * 0.48,
+      relayThickness,
+      "#ffbd70",
+      { amplitude: this.width * 0.11, period: 5.2, phase: 0 },
+    );
+    const destinationPlatform = this.addPlatform(
+      this.width * 0.86,
+      relaySurfaceY - relayThickness * 0.62 * 0.36,
+      this.width * 0.1,
+      relayThickness,
+      "#75bce4",
+    );
+    this.addPlatform(
+      this.width * 0.08,
+      stepSurfaceY - stepThickness * 0.62 * 0.36,
+      this.width * 0.18,
+      stepThickness,
+      "#64decf",
+    );
+
+    const starterFirstX = relayPlatform.x + relayPlatform.width * 0.55;
+    this.addStarterRow(relayPlatform.surface.y, starterFirstX, LEVEL_TWO_STARTER_COUNT);
+
+    const targetRadius = this.getTargetRadius();
+    const targetX = Math.min(
+      this.width - targetRadius - 4,
+      this.width * 0.95,
+    );
+    this.target.setPosition(targetX, destinationPlatform.surface.y - targetRadius, targetRadius);
+  }
+
+  addPlatform(x, y, width, thickness, accent, motion = null) {
+    const depth = thickness * 0.62;
+    const platform = {
+      x,
+      y,
+      width,
+      thickness,
+      depth,
+      accent,
+      baseX: x,
+      motion,
+      surface: this.physics.addSurface(x, x + width + depth, y + depth * 0.36),
+    };
+
+    this.platforms.push(platform);
+    if (motion) this.movingPlatforms.push(platform);
+    return platform;
+  }
+
+  addStarterRow(surfaceY, firstX, count) {
     const spacing = this.dominoWidth * 2;
     const row = [];
 
-    for (let index = 0; index < LEVEL_ONE_STARTER_COUNT; index += 1) {
+    for (let index = 0; index < count; index += 1) {
       row.push(this.physics.addBody(new Domino({
         x: firstX + index * spacing,
         y: surfaceY - this.dominoHeight / 2,
         width: this.dominoWidth,
         height: this.dominoHeight,
         chainIndex: index,
-        chainLength: LEVEL_ONE_STARTER_COUNT,
+        chainLength: count,
       })));
     }
 
     this.rows.push(row);
     return row;
+  }
+
+  getTargetRadius() {
+    return Math.max(7, Math.min(12, this.dominoWidth * 0.9));
+  }
+
+  updateMovingPlatforms(deltaTime) {
+    this.levelTime += deltaTime;
+
+    for (const platform of this.movingPlatforms) {
+      const { amplitude, period, phase } = platform.motion;
+      const angle = (this.levelTime / period) * Math.PI * 2 + phase;
+      const nextX = platform.baseX + Math.sin(angle) * amplitude;
+      const deltaX = nextX - platform.x;
+      if (Math.abs(deltaX) < 0.001) continue;
+
+      for (const domino of this.physics.bodies) {
+        if (domino.isDragging) continue;
+        const supported = domino.getVertices().some((vertex) => (
+          Math.abs(vertex.y - platform.surface.y) < 2
+          && vertex.x >= platform.surface.left
+          && vertex.x <= platform.surface.right
+        ));
+        if (supported) domino.x += deltaX;
+      }
+
+      platform.x = nextX;
+      platform.surface.left = nextX;
+      platform.surface.right = nextX + platform.width + platform.depth;
+    }
+  }
+
+  startLevel(level) {
+    if (level !== 1 && level !== 2) {
+      throw new RangeError(`Unknown level: ${level}`);
+    }
+    this.currentLevel = level;
+    this.resetWorld();
+  }
+
+  advanceToNextLevel() {
+    if (this.currentLevel >= 2) return false;
+    this.startLevel(this.currentLevel + 1);
+    return true;
   }
 
   createPhysics(gravity) {
@@ -789,11 +903,18 @@ export class GameScene extends Scene {
     context.closePath();
     context.fill();
 
-    drawPlatform(context, width * 0.115, height * 0.652, width * 0.21, height * 0.021, "#64decf");
-    drawPlatform(context, width * 0.665, height * 0.616, width * 0.2, height * 0.02, "#75bce4");
-    drawPlatform(context, width * 0.385, height * 0.67, width * 0.23, height * 0.016, "#64decf");
+    for (const platform of this.platforms) {
+      drawPlatform(
+        context,
+        platform.x,
+        platform.y,
+        platform.width,
+        platform.thickness,
+        platform.accent,
+      );
+    }
     drawFloor(context, width, height, floorY);
-    drawLevelHeader(context, width, height);
+    drawLevelHeader(context, width, height, this.currentLevel);
 
     const dominoes = [...this.physics.bodies].sort((first, second) => first.y - second.y);
     for (const domino of dominoes) {

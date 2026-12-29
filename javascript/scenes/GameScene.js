@@ -1,4 +1,6 @@
 import { Scene } from "../core/Scene.js";
+import { Domino } from "../entities/Domino.js";
+import { PhysicsSystem } from "../systems/PhysicsSystem.js";
 
 const COLORS = {
   cyan: "#66e5d5",
@@ -279,10 +281,152 @@ export class GameScene extends Scene {
   constructor() {
     super();
     this.elapsedTime = 0;
+    this.width = 0;
+    this.height = 0;
+    this.physics = new PhysicsSystem(0);
+    this.rows = [];
+    this.dominoWidth = 0;
+    this.handlePointerDown = this.onPointerDown.bind(this);
+    this.handleKeyDown = this.onKeyDown.bind(this);
+  }
+
+  enter() {
+    this.game.canvas.addEventListener("pointerdown", this.handlePointerDown);
+    window.addEventListener("keydown", this.handleKeyDown);
+  }
+
+  exit() {
+    this.game.canvas.removeEventListener("pointerdown", this.handlePointerDown);
+    window.removeEventListener("keydown", this.handleKeyDown);
   }
 
   update(deltaTime) {
     this.elapsedTime += deltaTime;
+    this.physics.step(deltaTime);
+  }
+
+  resize(width, height) {
+    if (!width || !height || (width === this.width && height === this.height)) return;
+    this.width = width;
+    this.height = height;
+    this.resetWorld();
+  }
+
+  resetWorld() {
+    const width = this.width;
+    const height = this.height;
+    const floorY = height * 0.775;
+    const leftPlatformX = width * 0.115;
+    const leftPlatformWidth = width * 0.21;
+    const leftPlatformThickness = height * 0.021;
+    const rightPlatformX = width * 0.665;
+    const rightPlatformWidth = width * 0.2;
+    const rightPlatformThickness = height * 0.02;
+    const centerPlatformX = width * 0.385;
+    const centerPlatformWidth = width * 0.23;
+    const centerPlatformThickness = height * 0.016;
+
+    this.dominoWidth = Math.max(6, Math.min(13, width * 0.012));
+    const dominoHeight = Math.max(34, Math.min(58, height * 0.078));
+    this.physics = new PhysicsSystem(height * 2.8);
+    this.rows = [];
+
+    this.physics.addSurface(0, width, floorY);
+    this.physics.addSurface(
+      leftPlatformX,
+      leftPlatformX + leftPlatformWidth + leftPlatformThickness * 0.62,
+      height * 0.652 + leftPlatformThickness * 0.62 * 0.36,
+    );
+    this.physics.addSurface(
+      rightPlatformX,
+      rightPlatformX + rightPlatformWidth + rightPlatformThickness * 0.62,
+      height * 0.616 + rightPlatformThickness * 0.62 * 0.36,
+    );
+    this.physics.addSurface(
+      centerPlatformX,
+      centerPlatformX + centerPlatformWidth + centerPlatformThickness * 0.62,
+      height * 0.67 + centerPlatformThickness * 0.62 * 0.36,
+    );
+
+    this.addRow(width * 0.06, width * 0.94, floorY, dominoHeight);
+    this.addRow(
+      leftPlatformX,
+      leftPlatformX + leftPlatformWidth,
+      height * 0.652 + leftPlatformThickness * 0.62 * 0.36,
+      dominoHeight,
+    );
+    this.addRow(
+      rightPlatformX,
+      rightPlatformX + rightPlatformWidth,
+      height * 0.616 + rightPlatformThickness * 0.62 * 0.36,
+      dominoHeight,
+    );
+    this.addRow(
+      centerPlatformX,
+      centerPlatformX + centerPlatformWidth,
+      height * 0.67 + centerPlatformThickness * 0.62 * 0.36,
+      dominoHeight,
+    );
+  }
+
+  addRow(left, right, surfaceY, dominoHeight) {
+    const spacing = this.dominoWidth * 2;
+    const margin = this.dominoWidth * 1.25;
+    const availableWidth = Math.max(0, right - left - margin * 2);
+    const count = Math.max(2, Math.floor(availableWidth / spacing) + 1);
+    const occupiedWidth = (count - 1) * spacing;
+    const firstX = (left + right - occupiedWidth) / 2;
+    const row = [];
+
+    for (let index = 0; index < count; index += 1) {
+      row.push(this.physics.addBody(new Domino({
+        x: firstX + index * spacing,
+        y: surfaceY - dominoHeight / 2,
+        width: this.dominoWidth,
+        height: dominoHeight,
+        chainIndex: index,
+        chainLength: count,
+      })));
+    }
+
+    this.rows.push(row);
+  }
+
+  onPointerDown(event) {
+    if (!this.game.running || !event.isPrimary || event.button !== 0) return;
+
+    const bounds = this.game.canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const x = (event.clientX - bounds.left) * (this.width / bounds.width);
+    const y = (event.clientY - bounds.top) * (this.height / bounds.height);
+    const domino = this.physics.hitTest(x, y);
+    if (!domino) return;
+
+    event.preventDefault();
+    this.topple(domino);
+  }
+
+  onKeyDown(event) {
+    if (!this.game.running || event.repeat) return;
+
+    if (event.code === "Space") {
+      event.preventDefault();
+      this.topple(this.rows[0]?.[0]);
+    } else if (event.code === "KeyR") {
+      this.resetWorld();
+    }
+  }
+
+  topple(domino) {
+    if (!domino) return;
+    const direction = domino.chainIndex < domino.chainLength - 1 ? 1 : -1;
+    this.physics.applyImpulse(
+      domino,
+      direction * 55,
+      0,
+      domino.x,
+      domino.y - domino.height * 0.4,
+    );
   }
 
   render(context, width, height) {
@@ -321,8 +465,13 @@ export class GameScene extends Scene {
 
     drawPlatform(context, width * 0.115, height * 0.652, width * 0.21, height * 0.021, "#64decf");
     drawPlatform(context, width * 0.665, height * 0.616, width * 0.2, height * 0.02, "#75bce4");
-    drawPlatform(context, width * 0.385, height * 0.724, width * 0.23, height * 0.016, "#64decf");
+    drawPlatform(context, width * 0.385, height * 0.67, width * 0.23, height * 0.016, "#64decf");
     drawFloor(context, width, height, floorY);
+
+    const dominoes = [...this.physics.bodies].sort((first, second) => first.y - second.y);
+    for (const domino of dominoes) {
+      domino.render(context);
+    }
 
     context.fillStyle = "rgba(201, 229, 236, 0.66)";
     context.font = "500 10px Consolas, monospace";
@@ -332,5 +481,8 @@ export class GameScene extends Scene {
     context.textAlign = "right";
     context.fillStyle = "rgba(147, 182, 198, 0.52)";
     context.fillText("SECTOR  A", width * 0.965, height * 0.045);
+    context.textAlign = "center";
+    context.fillStyle = "rgba(150, 195, 207, 0.76)";
+    context.fillText("TAP A DOMINO  ·  SPACE STARTS  ·  R RESETS", width / 2, Math.max(height * 0.12, 72) + 14);
   }
 }
